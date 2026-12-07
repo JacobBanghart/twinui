@@ -388,6 +388,7 @@ struct GalleryScreen: View {
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
                 Text("Literal")
                     .font(.title.bold())
                     .foregroundStyle(Tokens.accent)
@@ -412,6 +413,32 @@ struct GalleryScreen: View {
                 Text(store.exprCount)
                     .twinFont(Tokens.label)
                 Text(store.exprRatio)
+                ({ () -> Text in
+                    var text = Text(verbatim: "")
+                    text = Text("\(text)\(Text(verbatim: "Runs: "))")
+                    text = Text("\(text)\(Text(verbatim: store.name).foregroundStyle(Tokens.accent).fontWeight(.bold))")
+                    text = Text("\(text)\(twinHighlighted(" highlighted", Tokens.card).fontWeight(.semibold))")
+                    text = Text("\(text)\(Text(verbatim: " medium").fontWeight(.medium))")
+                    text = Text("\(text)\(Text(verbatim: translated("gallery:translated")).fontWeight(.regular).italic())")
+                    text = Text("\(text)\(Text(verbatim: " struck").strikethrough())")
+                    for word in store.words {
+                        if word.exprIndexEq0 {
+                            text = Text("\(text)\(Text(verbatim: word.value).fontWeight(.bold))")
+                        } else {
+                            text = Text("\(text)\(Text(verbatim: word.exprFormatWord))")
+                        }
+                    }
+                    for tile in store.tiles {
+                        if !tile.done {
+                            text = Text("\(text)\(Text(verbatim: tile.title))")
+                        } else {
+                            text = Text("\(text)\(Text(verbatim: tile.title).foregroundStyle((tile.exprTileScoreGt5 ? Tokens.accent : Tokens.muted)).fontWeight((store.on ? Font.Weight.bold : Font.Weight.regular)).strikethrough())")
+                        }
+                    }
+                    return text
+                }())
+                    .textCase(.uppercase)
+                    .accessibilityIdentifier("gallery-runs")
                 Text(store.summary)
                 if !store.scrolled {
                     Text("Scroll for more")
@@ -419,11 +446,13 @@ struct GalleryScreen: View {
                         .twinFont(Tokens.label)
                         .textCase(.uppercase)
                         .lineLimit(2)
+                        .accessibilityAddTraits(.isHeader)
                 }
                 Text("Rows, stacks and flows")
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
                 HStack(spacing: 8) {
                     Text("Fills the row")
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -525,6 +554,7 @@ struct GalleryScreen: View {
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Card")
                 }
@@ -591,6 +621,7 @@ struct GalleryScreen: View {
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
                 TextField("Plain", text: Binding(get: { store.name }, set: { store.model.setName(value: $0) }))
                     .textFieldStyle(.roundedBorder)
                     .submitLabel(.done)
@@ -744,6 +775,7 @@ struct GalleryScreen: View {
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
                 HStack(spacing: 8) {
                     Image(systemName: "info.circle.fill")
                         .resizable()
@@ -780,6 +812,28 @@ struct GalleryScreen: View {
                         .scaledToFill()
                         .frame(width: 48, height: 48)
                         .clipShape(Circle())
+                        .accessibilityHidden(true)
+                }
+                HStack(spacing: 8) {
+                    Image(systemName: "lightbulb.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
+                        .accessibilityHidden(true)
+                    Image(systemName: "tshirt.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
+                        .accessibilityHidden(true)
+                    Image(systemName: "doc.text.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
+                        .accessibilityHidden(true)
+                    Image(systemName: "bell.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
                         .accessibilityHidden(true)
                 }
                 HStack(spacing: 8) {
@@ -830,6 +884,7 @@ struct GalleryScreen: View {
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
                 if store.exprNotTilesIsEmptyAndCountGe0 {
                     Text("Has tiles")
                         .foregroundStyle(Tokens.muted)
@@ -854,6 +909,7 @@ struct GalleryScreen: View {
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Chosen")
                         .foregroundStyle((!store.on ? Tokens.muted : Tokens.accent))
@@ -891,6 +947,7 @@ struct GalleryScreen: View {
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
                 Text("Chrome on a leaf")
                     .foregroundStyle(Tokens.onAccent)
                     .padding(.horizontal, 8).padding(.vertical, 4)
@@ -918,6 +975,12 @@ struct GalleryScreen: View {
                 Text("Words of a label")
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Grouped")
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("A heading with a value")
+                }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityValue(store.summary)
+                    .accessibilityAddTraits(.isHeader)
                 Image(systemName: "star.fill")
                     .resizable()
                     .scaledToFit()
@@ -1052,6 +1115,7 @@ struct GalleryScreen: View {
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
                 HStack(spacing: 8) {
                     Text("Natural")
                         .layoutPriority(1)
@@ -1180,6 +1244,7 @@ struct GalleryScreen: View {
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("A Column in the look")
                 }
@@ -1263,12 +1328,14 @@ struct GalleryScreen: View {
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("gallery-caption")
                     .padding(.top, 8)
                 Text("Components with children")
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
                 GalleryPanel(
                     store: store,
                     heading: translated("gallery:panel"),
@@ -1332,10 +1399,23 @@ struct GalleryScreen: View {
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
                 if store.hasTiles {
                     TwinReorderable(items: store.tiles, onMove: { from, to in store.model.moved(from: UInt32(from), to: UInt32(to)) }) { index, tile in
                         VStack(alignment: .leading, spacing: 0) {
                             GalleryPart4(store: store, tile: tile, index: index)
+                            HStack(spacing: 8) {
+                                Image(systemName: (tile.done ? "checkmark.circle.fill" : "info.circle"))
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 20, height: 20)
+                                    .accessibilityHidden(true)
+                                Text(tile.title)
+                            }
+                                .twinTappable(in: Rectangle()) { store.model.check(index: UInt32(index)) }
+                                .accessibilityAddTraits(tile.done ? .isSelected : [])
+                                .accessibilityValue(tile.note ?? "")
+                                .accessibilityIdentifier(tile.exprFormatGalleryCheckIndex)
                         }
                     }
                 }
@@ -1350,6 +1430,7 @@ struct GalleryScreen: View {
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
                 Button {
                     store.model.load()
                 } label: {
@@ -1374,6 +1455,7 @@ struct GalleryScreen: View {
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
                 ForEach(Array(store.words.enumerated()), id: \.offset) { _, store_ in
                     Text(store_.value)
                         .accessibilityIdentifier("gallery-store-row")
@@ -1430,6 +1512,7 @@ struct GalleryScreen: View {
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
                     .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
                 GalleryFilled(
                     store: store,
                     content: {

@@ -1,6 +1,7 @@
 # A haptic (twinui-haptics' warning: the vibrator on Android, the notification feedback on iOS;
 # the emulator and simulator have neither, and nothing may crash), and an event with PostHog set
-# up without a key (twinui-posthog stays off, and the event reaches no SDK: tests/model.rs).
+# up without a key (twinui-posthog stays off, and the event reaches no SDK: tests/model.rs). The
+# version line is what the OS says is installed (twinui::platform::app_version, twinui.toml's).
 appId: dev.twinui.capabilities
 ---
 - launchApp:
@@ -20,4 +21,7 @@ appId: dev.twinui.capabilities
     id: caps-buzz
 - assertVisible:
     id: caps-pick-contact
+- assertVisible:
+    id: caps-version
+    text: 'Version 0.1.0 \(1\)'
 - takeScreenshot: ${OUT}-haptics-analytics

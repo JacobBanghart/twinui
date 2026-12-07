@@ -59,7 +59,7 @@ fn notes_model_exports_only_what_the_view_uses() {
     let getters: Vec<_> = screen.getters.iter().map(|g| g.name.to_string()).collect();
     assert_eq!(getters, ["has_notes", "summary", "latest", "status_line", "focus_words"]);
     let actions: Vec<_> = screen.actions.iter().map(|a| (a.name.to_string(), a.with_index)).collect();
-    let expected = [("add", false), ("remove", true), ("open_latest", false), ("open", true), ("clear", false), ("check_alarms", false), ("allow_alarms", false), ("remind", false), ("focus", false), ("stop_focus", false), ("call", false)];
+    let expected = [("add", false), ("remove", true), ("open_latest", false), ("open", true), ("clear", false), ("check_alarms", false), ("allow_alarms", false), ("notification_settings", false), ("remind", false), ("focus", false), ("stop_focus", false), ("pick_number", false), ("call", false)];
     assert_eq!(actions, expected.map(|(n, i)| (n.to_string(), i)));
     assert_eq!(screen.canvases.len(), 1);
 }
@@ -1589,4 +1589,88 @@ fn a_natural_toggle_keeps_its_width_on_android() {
     });
     assert!(kotlin.contains("Text(\"Natural\")\n"), "{kotlin}");
     assert!(kotlin.contains("Text(\"Fills\", modifier = Modifier.weight(1f))"), "{kotlin}");
+}
+
+/// A heading, and a checklist whose rows are checkboxes with the app's words for their state.
+#[test]
+fn a_checked_row_is_a_checkbox_and_a_heading_is_one() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { steps: Vec<Step> }
+            struct Step { title: String, done: bool, state: String }
+            impl S { fn toggle(&mut self, index: u32) {} }
+            view {
+                Column {
+                    Text("Steps", heading: true)
+                    for step, index in steps {
+                        Row(action: toggle(index), checked: step.done, value: step.state) { Text(step.title) }
+                    }
+                }
+            }
+        },
+        None,
+    )
+    .unwrap();
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
+    for expected in [
+        "Modifier.semantics(mergeDescendants = true) { heading() }",
+        ".toggleable(value = step.done, role = Role.Checkbox) { store.model.toggle(index.toUInt()) }.semantics(mergeDescendants = true) { stateDescription = step.state }",
+    ] {
+        assert!(kotlin.contains(expected), "Kotlin lacks {expected}:\n{kotlin}");
+    }
+    assert!(!kotlin.contains("Role.Button"), "a checkbox isn't a button too:\n{kotlin}");
+    let swift = twinui_dsl::swift::emit(&screen);
+    for expected in [".accessibilityAddTraits(.isHeader)", ".accessibilityAddTraits(step.done ? .isSelected : [])", ".accessibilityValue(step.state)"] {
+        assert!(swift.contains(expected), "Swift lacks {expected}:\n{swift}");
+    }
+}
+
+/// A Text in runs: one paragraph, each Span with its own look, a blank highlighted.
+#[test]
+fn a_text_in_runs_is_one_paragraph_of_styled_spans() {
+    let dir = std::env::temp_dir().join(format!("twinui-runs-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("theme.toml"), ROLES).unwrap();
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { parts: Vec<Part> }
+            struct Part { text: String, blank: bool }
+            view {
+                Text(style: body) {
+                    Span("Say: ", weight: bold)
+                    for part in parts {
+                        if part.blank { Span(part.text, background: brand, color: surface, weight: bold) } else { Span(part.text) }
+                    }
+                }
+            }
+        },
+        Some(&dir),
+    );
+    std::fs::remove_dir_all(&dir).ok();
+    let screen = screen.unwrap_or_else(|e| panic!("{e}"));
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
+    for expected in [
+        "text = androidx.compose.ui.text.buildAnnotatedString {",
+        "pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold))",
+        "append(\"Say: \")",
+        "store.parts.forEach { part ->",
+        "if (part.blank) {",
+        "pushStyle(androidx.compose.ui.text.SpanStyle(color = Tokens.surface, background = Tokens.brand, fontWeight = FontWeight.Bold))",
+        "append(part.text)",
+    ] {
+        assert!(kotlin.contains(expected), "Kotlin lacks {expected}:\n{kotlin}");
+    }
+    assert_eq!(kotlin.matches("pop()").count(), 2, "each style pushed is popped:\n{kotlin}");
+    let swift = twinui_dsl::swift::emit(&screen);
+    for expected in [
+        "var text = Text(verbatim: \"\")",
+        "text = Text(\"\\(text)\\(Text(verbatim: \"Say: \").fontWeight(.bold))\")",
+        "for part in store.parts {",
+        "twinHighlighted(part.text, Tokens.brand).foregroundStyle(Tokens.surface).fontWeight(.bold)",
+        "return text",
+    ] {
+        assert!(swift.contains(expected), "Swift lacks {expected}:\n{swift}");
+    }
 }

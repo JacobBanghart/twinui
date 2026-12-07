@@ -18,6 +18,9 @@ android-install = "dev.twinui.notifications.TwinNotifications.install"
 # Android requires a reason for the ongoing countdown's foreground service (specialUse); the
 # app writes it in twinui.toml as [notifications] ongoing-reason.
 android-placeholders = { twinuiOngoingReason = "ongoing-reason" }
+# The status bar's small icon: the app's own, from [notifications] small-icon (a white shape on
+# transparent, as Android draws only its alpha), in place of the module's twin_notification.
+android-drawables = { twin_notification = "small-icon" }
 # The permission prompt's answer, through an activity result (TwinResult).
 android-dependencies = ["androidx.activity:activity-ktx:1.13.0"]
 ios-install = "TwinNotifications.install"

@@ -1,7 +1,7 @@
 //! Jetpack Compose for a screen: a store backed by snapshot state that mirrors the Rust model,
 //! and the composable. Compiled into the app next to the UniFFI Kotlin bindings.
 
-use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Control, Edges, NativeArg, Options, Pick, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name, Picture, Stand};
+use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Control, Edges, NativeArg, Options, Pick, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Run, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, Weight, param_name, Picture, Stand};
 use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Moved, Node, Parent, Piece, Place, Style};
 use crate::text::{Code, camel, kotlin_str, local, num, pascal, reindent, state, test, value};
 
@@ -297,6 +297,7 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.ui.semantics.Role",
     "androidx.compose.ui.semantics.clearAndSetSemantics",
     "androidx.compose.ui.semantics.contentDescription",
+    "androidx.compose.ui.semantics.heading",
     "androidx.compose.ui.semantics.semantics",
     "androidx.compose.ui.semantics.stateDescription",
     "androidx.compose.ui.text.input.ImeAction",
@@ -589,6 +590,71 @@ fn binding(binding: &Binding) -> String {
     }
 }
 
+/// A Text's words, upper-cased if it says so.
+fn shown(source: &TextSource, upper: bool) -> String {
+    match (source, upper) {
+        (TextSource::Literal(text), true) => kotlin_str(&text.to_uppercase()),
+        (source, true) => format!("{}.uppercase()", words(source)),
+        (source, false) => words(source),
+    }
+}
+
+fn font_weight(weight: &Chosen<Weight>) -> String {
+    chosen(weight, &|w| {
+        let w = match w {
+            Weight::Regular => "Normal",
+            Weight::Medium => "Medium",
+            Weight::Semibold => "SemiBold",
+            Weight::Bold => "Bold",
+        };
+        format!("FontWeight.{w}")
+    }, &|s| s)
+}
+
+/// A Text's runs, appended to an AnnotatedString's builder: each Span with its own SpanStyle.
+fn spans(code: &mut Code, runs: &[Run], upper: bool) {
+    for run in runs {
+        match run {
+            Run::Span { source, color, background, weight, italic, strike } => {
+                let mut look = Vec::new();
+                look.extend(color.iter().map(|c| format!("color = {}", paint(c))));
+                look.extend(background.iter().map(|c| format!("background = {}", paint(c))));
+                look.extend(weight.iter().map(|w| format!("fontWeight = {}", font_weight(w))));
+                if *italic {
+                    look.push("fontStyle = FontStyle.Italic".into());
+                }
+                if *strike {
+                    look.push("textDecoration = TextDecoration.LineThrough".into());
+                }
+                if look.is_empty() {
+                    code.line(format!("append({})", shown(source, upper)));
+                } else {
+                    code.line(format!("pushStyle(androidx.compose.ui.text.SpanStyle({}))", look.join(", ")));
+                    code.line(format!("append({})", shown(source, upper)));
+                    code.line("pop()");
+                }
+            }
+            Run::If { test: t, then, otherwise } => {
+                code.line(format!("if ({}) {{", test(t)));
+                code.indent(|code| spans(code, then, upper));
+                if !otherwise.is_empty() {
+                    code.line("} else {");
+                    code.indent(|code| spans(code, otherwise, upper));
+                }
+                code.line("}");
+            }
+            Run::For { field, item, index, runs } => {
+                let index = index.as_ref().filter(|index| lower::run_reads(runs).contains(&local(index)));
+                let lambda = match index {
+                    Some(index) => format!("forEachIndexed {{ {}, {} ->", local(index), local(item)),
+                    None => format!("forEach {{ {} ->", local(item)),
+                };
+                code.lambda(format!("store.{}.{lambda}", camel(&field.to_string())), "", |code| spans(code, runs, upper));
+            }
+        }
+    }
+}
+
 fn action(action: &ActionRef) -> String {
     match action {
         ActionRef::Plain(name) => match param_name(name) {
@@ -721,20 +787,32 @@ fn around(style: &Style) -> String {
             out.push_str(&format!(".border({}, {}, {shape})", dp(&edge.width), paint(&edge.color)));
         }
     }
-    match (&style.action, &style.label) {
-        (Some(on_tap), label) => {
-            // Clickable merges the content: TalkBack reads it as one button.
-            let enabled = style.enabled.as_ref().map_or(String::new(), |e| format!("enabled = {}, ", state(e)));
-            out.push_str(&format!(".clickable({enabled}role = Role.Button) {{ {} }}", action(on_tap)));
-            if let Some(label) = label {
-                // One description for the whole of it (and UI tests find it there). After the
-                // clickable: a node's semantics are gathered from the end of the chain, and a
-                // clear drops what came after it, which here would be the click action.
-                out.push_str(&format!(".clearAndSetSemantics {{ contentDescription = {} }}", words(label)));
-            }
+    if let Some(on_tap) = &style.action {
+        // Clickable merges the content: TalkBack reads it as one button (or, checked, one
+        // checkbox, which a toggleable is).
+        let enabled = style.enabled.as_ref().map_or(String::new(), |e| format!("enabled = {}, ", state(e)));
+        match &style.checked {
+            Some(checked) => out.push_str(&format!(".toggleable(value = {}, {enabled}role = Role.Checkbox) {{ {} }}", test(checked), action(on_tap))),
+            None => out.push_str(&format!(".clickable({enabled}role = Role.Button) {{ {} }}", action(on_tap))),
         }
-        (None, Some(label)) => out.push_str(&format!(".clearAndSetSemantics {{ contentDescription = {} }}", words(label))),
-        (None, None) => {}
+    }
+    let mut read = Vec::new();
+    if let Some(label) = &style.label {
+        read.push(format!("contentDescription = {}", words(label)));
+    }
+    if let Some(value) = &style.value {
+        read.push(format!("stateDescription = {}", words(value)));
+    }
+    if style.heading {
+        read.push("heading()".to_string());
+    }
+    if !read.is_empty() {
+        // A label is one description for the whole of it (and UI tests find it there). After
+        // the clickable: a node's semantics are gathered from the end of the chain, and a clear
+        // drops what came after it, which here would be the click action.
+        // Without one, its children's words are its own, as a Text's are, so a heading reads them.
+        let clear = if style.label.is_some() { "clearAndSetSemantics" } else { "semantics(mergeDescendants = true)" };
+        out.push_str(&format!(".{clear} {{ {} }}", read.join("; ")));
     }
     out
 }
@@ -989,15 +1067,15 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             code.indent(|code| each(e, code, children));
             code.line("}");
         }
-        Kind::Text { source, style: text_style, ink, options } => {
-            let text = match (source, options.upper) {
-                (TextSource::Literal(text), true) => kotlin_str(&text.to_uppercase()),
-                (source, true) => format!("{}.uppercase()", words(source)),
-                (source, false) => words(source),
-            };
+        Kind::Text { source, style: text_style, ink, options, runs } => {
             code.line("Text(");
             code.indent(|code| {
-                code.line(format!("text = {text},"));
+                if runs.is_empty() {
+                    code.line(format!("text = {},", shown(source, options.upper)));
+                } else {
+                    // One paragraph: it wraps as one, and TalkBack reads it as one.
+                    code.lambda("text = androidx.compose.ui.text.buildAnnotatedString {", ",", |code| spans(code, runs, options.upper));
+                }
                 match text_style {
                     TextStyle::Title => code.line("style = MaterialTheme.typography.headlineMedium,"),
                     TextStyle::Headline => code.line("style = MaterialTheme.typography.titleMedium,"),
@@ -1011,16 +1089,7 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                     Ink::Platform => {}
                 }
                 if let Some(weight) = &options.weight {
-                    let weight = chosen(weight, &|w| {
-                        let w = match w {
-                            crate::check::Weight::Regular => "Normal",
-                            crate::check::Weight::Medium => "Medium",
-                            crate::check::Weight::Semibold => "SemiBold",
-                            crate::check::Weight::Bold => "Bold",
-                        };
-                        format!("FontWeight.{w}")
-                    }, &|s| s);
-                    code.line(format!("fontWeight = {weight},"));
+                    code.line(format!("fontWeight = {},", font_weight(weight)));
                 }
                 if let Some(tracking) = &options.tracking {
                     code.line(format!("letterSpacing = {},", chosen(tracking, &|n| format!("{}.sp", num(*n)), &|s| format!("{s}.sp"))));

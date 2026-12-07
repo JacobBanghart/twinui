@@ -49,6 +49,7 @@ object TwinRuntime {
         // What Rust can't ask the platform for itself (twinui::platform), now and on every change.
         platformStarted(application.filesDir.absolutePath, locale(application.resources.configuration), dark(application.resources.configuration), offset(),
             application.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
+        appVersion(application)
         uniffi.twinui.datePlatform(Dates)
         // twinui::task's results come back on the main thread.
         uniffi.twinui.taskMainLoop(TwinMain)
@@ -101,6 +102,14 @@ object TwinRuntime {
             override fun onActivityStopped(activity: Activity) {}
             override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) {}
         })
+    }
+
+    /** twinui::platform::app_version and app_build: the installed package's versionName and versionCode. */
+    private fun appVersion(application: Application) {
+        val info = application.packageManager.getPackageInfo(application.packageName, 0)
+        @Suppress("DEPRECATION") // longVersionCode from API 28; versionCode holds it below.
+        val build = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+        uniffi.twinui.platformApp(info.versionName.orEmpty(), build.toString())
     }
 
     private var firstFrameReported = false

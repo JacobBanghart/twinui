@@ -103,6 +103,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
@@ -336,6 +337,24 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                         onClick = { store.model.call() },
                     ) {
                         Text("Call")
+                    }
+                }
+                Row(
+                    modifier = Modifier,
+                    horizontalArrangement = Arrangement.spacedBy(0.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(
+                        onClick = { store.model.notificationSettings() },
+                        modifier = Modifier.testTag("notes-notification-settings"),
+                    ) {
+                        Text("Notification settings")
+                    }
+                    TextButton(
+                        onClick = { store.model.pickNumber() },
+                        modifier = Modifier.testTag("notes-pick-number"),
+                    ) {
+                        Text("Pick a number")
                     }
                 }
                 Row(

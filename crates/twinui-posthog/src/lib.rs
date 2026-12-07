@@ -40,6 +40,10 @@ pub trait PostHogPlatform: Send + Sync {
     fn capture(&self, event: String, properties_json: String);
     fn screen(&self, name: String, properties_json: String);
     fn identify(&self, distinct_id: String);
+    /// Sends what's queued now.
+    fn flush(&self);
+    /// Forgets the identity and the stored properties; a new anonymous id follows.
+    fn reset(&self);
 }
 
 static PLATFORM: RwLock<Option<Arc<dyn PostHogPlatform>>> = RwLock::new(None);
@@ -94,6 +98,22 @@ pub fn identify(distinct_id: &str) {
     }
 }
 
+/// Sends the queued events now, rather than with the SDK's next batch: for an event that must
+/// arrive even if the app ends right after (a crash may follow, or the user is leaving).
+pub fn flush() {
+    if let Some(platform) = platform() {
+        platform.flush();
+    }
+}
+
+/// Forgets who this is: the identity [`identify`] set, the SDK's anonymous id and its stored
+/// properties, so what follows can't be tied to what came before (when an account is deleted).
+pub fn reset() {
+    if let Some(platform) = platform() {
+        platform.reset();
+    }
+}
+
 fn json(properties: &Map<String, Value>) -> String {
     let kept: Map<String, Value> = properties.iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k.clone(), v.clone())).collect();
     Value::Object(kept).to_string()
@@ -120,7 +140,14 @@ mod tests {
         fn identify(&self, distinct_id: String) {
             self.0.lock().unwrap().push(format!("identify {distinct_id}"));
         }
+        fn flush(&self) {
+            self.0.lock().unwrap().push("flush".into());
+        }
+        fn reset(&self) {
+            self.0.lock().unwrap().push("reset".into());
+        }
     }
+
 
     #[test]
     fn off_without_a_key_then_events_with_nulls_dropped() {
@@ -136,9 +163,11 @@ mod tests {
         capture("note_saved", &properties);
         screen("/notes", &Map::new());
         identify("device-1");
+        flush();
+        reset();
         assert_eq!(
             *recorder.0.lock().unwrap(),
-            ["setup phc_test", "capture note_saved {\"folder\":\"inbox\"}", "screen /notes {}", "identify device-1"]
+            ["setup phc_test", "capture note_saved {\"folder\":\"inbox\"}", "screen /notes {}", "identify device-1", "flush", "reset"]
         );
     }
 }

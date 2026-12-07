@@ -17,15 +17,21 @@ import dev.twinui.runtime.TwinStart
 import uniffi.twinui_notifications.Alert
 import uniffi.twinui_notifications.Channel
 import uniffi.twinui_notifications.Importance
+import uniffi.twinui_notifications.LegacyIds
+import uniffi.twinui_notifications.LegacyTap
 import uniffi.twinui_notifications.NotificationsPlatform
 import uniffi.twinui_notifications.Ongoing
 import uniffi.twinui_notifications.installNotificationsPlatform
+import uniffi.twinui_notifications.notificationLegacyOpened
 import uniffi.twinui_notifications.notificationOpened
 import uniffi.twinui_notifications.notificationsPermissionAnswered
 
 /** twinui-notifications on Android. The generated application class installs it at startup. */
 object TwinNotifications {
     private lateinit var permission: TwinResult<String, Boolean>
+
+    /** The extras that mark a tap on a notification an earlier version posted (on_legacy_opened). */
+    @Volatile private var legacyExtras: List<String> = emptyList()
 
     fun install(application: Application) {
         permission = TwinResult(application, "twinui-notifications-permission", ActivityResultContracts.RequestPermission()) { _, granted ->
@@ -38,10 +44,22 @@ object TwinNotifications {
                 intent.removeExtra(Alerts.EXTRA_OPENED)
                 notificationOpened(id.toUInt())
             }
+            legacyTap(intent)
         }
         // A new process (killed, restarted, woken by an alarm) has lost the timers: set them
         // again, and post what came due meanwhile. Re-setting an alarm replaces it.
         Alerts.rearm(application)
+    }
+
+    /** Reports [intent] if it carries a watched extra, and takes them off it so it's reported once. */
+    private fun legacyTap(intent: Intent) {
+        val extras = intent.extras ?: return
+        val found = legacyExtras.filter { extras.containsKey(it) }
+        if (found.isEmpty()) return
+        @Suppress("DEPRECATION") // Bundle.get: the extra's type is the earlier version's choice.
+        val values = found.associateWith { extras.get(it).toString() }
+        found.forEach(intent::removeExtra)
+        notificationLegacyOpened(LegacyTap(null, values))
     }
 
     private class Adapter(private val app: Application) : NotificationsPlatform {
@@ -97,5 +115,36 @@ object TwinNotifications {
         override fun showOngoing(ongoing: Ongoing): Boolean = OngoingService.show(app, StoredOngoing.from(ongoing))
 
         override fun hideOngoing() = OngoingService.hide(app)
+
+        override fun openSettings(): Boolean {
+            // The app's notification page from Android 8; its App info page before.
+            val page = if (Build.VERSION.SDK_INT >= 26) {
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, app.packageName)
+            } else {
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.packageName, null))
+            }
+            return try {
+                val activity = TwinRuntime.activity
+                if (activity != null) activity.startActivity(page) else app.startActivity(page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                true
+            } catch (e: ActivityNotFoundException) {
+                false
+            }
+        }
+
+        override fun cancelLegacy(ids: LegacyIds) {
+            val shade = NotificationManagerCompat.from(app)
+            ids.android.forEach(shade::cancel)
+        }
+
+        override fun deleteChannel(id: String) {
+            if (Build.VERSION.SDK_INT < 26) return
+            app.getSystemService(NotificationManager::class.java).deleteNotificationChannel(id)
+        }
+
+        // Named in the app's start, before the intents the app is opened with are delivered.
+        override fun watchExtras(names: List<String>) {
+            legacyExtras = names
+        }
     }
 }

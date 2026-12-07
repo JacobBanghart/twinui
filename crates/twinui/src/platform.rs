@@ -12,6 +12,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
 
 static DATA_DIR: OnceLock<PathBuf> = OnceLock::new();
+/// The installed app's version and build, as the OS reads them from the package.
+static APP: Mutex<(String, String)> = Mutex::new((String::new(), String::new()));
 static LOCALE: Mutex<String> = Mutex::new(String::new());
 static DARK: AtomicBool = AtomicBool::new(false);
 static DEBUGGABLE: AtomicBool = AtomicBool::new(false);
@@ -135,6 +137,26 @@ fn iso_local(secs: i64) -> String {
     format!("{y:04}-{m:02}-{d:02} {:02}:{:02}:{:02}", rem / 3600, rem / 60 % 60, rem % 60)
 }
 
+/// The app's version as installed ("1.4.0"): Android's `versionName`, iOS's
+/// `CFBundleShortVersionString`, which the CLI writes from twinui.toml's `[app] version` (or a
+/// release workflow's stamp) at build time. Read from the OS's record of the installed package, so
+/// an About screen shows what was really built. Empty before the runtime starts (a host test).
+pub fn app_version() -> String {
+    APP.lock().unwrap_or_else(PoisonError::into_inner).0.clone()
+}
+
+/// The app's build number as installed ("42"): Android's `versionCode`, iOS's `CFBundleVersion`
+/// (twinui.toml's `[app] build`). Empty before the runtime starts.
+pub fn app_build() -> String {
+    APP.lock().unwrap_or_else(PoisonError::into_inner).1.clone()
+}
+
+/// The runtime, at startup: the installed package's version and build.
+#[uniffi::export]
+pub fn platform_app(version: String, build: String) {
+    *APP.lock().unwrap_or_else(PoisonError::into_inner) = (version, build);
+}
+
 /// Whether the app is a debuggable build (Android's debug build type, an iOS Debug build): for
 /// test seams. The Rust library itself is always built optimized, so `cfg!(debug_assertions)`
 /// can't tell.
@@ -196,6 +218,12 @@ mod tests {
         assert_eq!(SEEN.load(Ordering::SeqCst), 812);
         super::on_first_frame(|ms| SEEN.store(ms + 1, Ordering::SeqCst));
         assert_eq!(SEEN.load(Ordering::SeqCst), 813);
+    }
+
+    #[test]
+    fn the_version_is_what_the_runtime_read() {
+        super::platform_app("1.4.0".into(), "42".into());
+        assert_eq!((super::app_version(), super::app_build()), ("1.4.0".to_string(), "42".to_string()));
     }
 
     #[test]

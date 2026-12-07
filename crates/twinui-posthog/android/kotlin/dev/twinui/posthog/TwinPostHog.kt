@@ -62,6 +62,10 @@ object TwinPostHog {
 
         override fun identify(distinctId: String) = afterSetup { PostHog.identify(distinctId) }
 
+        override fun flush() = afterSetup { PostHog.flush() }
+
+        override fun reset() = afterSetup { PostHog.reset() }
+
         private fun afterSetup(call: () -> Unit) = if (settingUp) TwinStart.post(call) else call()
     }
 

@@ -12,6 +12,9 @@ uniffi::setup_scaffolding!();
 /// What the phone does.
 #[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq)]
 pub enum Haptic {
+    /// A light tap, as a control gives when it's touched: iOS's light impact; Android's view
+    /// click haptic (`CONTEXT_CLICK`).
+    Tap,
     /// Something needs attention soon: iOS's warning feedback; Android's double click (a short
     /// double buzz before Android 10).
     Warning,
@@ -66,6 +69,7 @@ mod tests {
         install_haptics_platform(recorder.clone());
         play(Haptic::Warning);
         play(Haptic::Alarm);
-        assert_eq!(*recorder.0.lock().unwrap(), [Haptic::Warning, Haptic::Alarm]);
+        play(Haptic::Tap);
+        assert_eq!(*recorder.0.lock().unwrap(), [Haptic::Warning, Haptic::Alarm, Haptic::Tap]);
     }
 }

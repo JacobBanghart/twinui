@@ -76,9 +76,13 @@ pub fn links_open_finished(id: u64, opened: bool) {
     }
 }
 
-/// The dialer with `number` filled in; the user still places the call.
+/// The dialer with `number` filled in; the user still places the call. A `,` (a pause) and a `;`
+/// (wait for the user) stay in, as RFC 3966's dialer extensions, so an extension after the
+/// number (`"+15550100100,,123"`) reaches the dialer; both dialers then send it as tones once
+/// the call connects.
 pub fn dial(number: &str, answer: impl FnOnce(bool) + Send + 'static) {
-    open(&format!("tel:{}", phone(number)), answer);
+    let dialed: String = number.chars().filter(|c| c.is_ascii_digit() || matches!(c, '+' | '*' | '#' | ',' | ';')).collect();
+    open(&format!("tel:{}", dialed.replace('#', "%23")), answer);
 }
 
 /// The messages app with a text to `number` started.
@@ -142,7 +146,8 @@ pub fn links_text_finished(result: TextResult) {
     }
 }
 
-/// The digits, `+`, `*` and `#` of a phone number; spaces and punctuation go.
+/// The digits, `+`, `*` and `#` of a phone number; spaces and punctuation go (a texted number
+/// has no pauses: `;` separates recipients).
 fn phone(number: &str) -> String {
     number.chars().filter(|c| c.is_ascii_digit() || matches!(c, '+' | '*' | '#')).collect::<String>().replace('#', "%23")
 }
@@ -209,9 +214,10 @@ mod tests {
         assert_eq!(opened(|a| dial("(555) 010-9999", a)), Some(true));
         assert_eq!(opened(|a| sms("+1 555 0100", "Running late & sorry", a)), Some(true));
         assert_eq!(opened(|a| open("https://example.com", a)), Some(true));
+        assert_eq!(opened(|a| dial("+1 (555) 010-0100,,123;4#", a)), Some(true));
         assert_eq!(
             *recorder.seen.lock().unwrap(),
-            ["tel:5550109999", "sms:+15550100?body=Running%20late%20%26%20sorry", "https://example.com"]
+            ["tel:5550109999", "sms:+15550100?body=Running%20late%20%26%20sorry", "https://example.com", "tel:+15550100100,,123;4%23"]
         );
     }
 

@@ -1,7 +1,7 @@
 //! SwiftUI for a screen: an `@Observable` store that mirrors the Rust model, and the view.
 //! Compiled into the app next to the UniFFI Swift bindings, so it uses their names directly.
 
-use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Control, Edges, NativeArg, Options, Pick, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, param_name, Picture, Stand};
+use crate::check::{ActionRef, Arg, AsNum, Binding, ButtonStyle, Chosen, Color, Control, Edges, NativeArg, Options, Pick, Num, PLATFORM_ACCENT, PLATFORM_EDGE, PLATFORM_SURFACE, ParamKind, Run, Screen, BoxAlign, Test, TextSource, TextStyle, ValueType, Weight, param_name, Picture, Stand};
 use crate::lower::{self, Axis, Branch, Fill, Ink, Kind, Lowered, Moved, Node, Overlay, Parent, Piece, Place, Style};
 use crate::text::{Code, camel, local, num, pascal, reindent, state, swift_str, test, value};
 
@@ -433,6 +433,63 @@ fn binding(binding: &Binding) -> String {
     }
 }
 
+/// A Text's runs, each joined to `text`: a Span is a Text of its own look.
+fn spans(code: &mut Code, runs: &[Run]) {
+    for run in runs {
+        match run {
+            Run::Span { source, color, background, weight, italic, strike } => {
+                let mut span = match background {
+                    // Behind the words only, as Compose's span background: an AttributedString's.
+                    Some(background) => format!("twinHighlighted({}, {})", string(source), paint(background)),
+                    None => format!("Text(verbatim: {})", string(source)),
+                };
+                if let Some(color) = color {
+                    span.push_str(&format!(".foregroundStyle({})", paint(color)));
+                }
+                if let Some(weight) = weight {
+                    let weight = chosen(weight, &|w| {
+                        let w = match w {
+                            Weight::Regular => "regular",
+                            Weight::Medium => "medium",
+                            Weight::Semibold => "semibold",
+                            Weight::Bold => "bold",
+                        };
+                        format!("Font.Weight.{w}")
+                    });
+                    // `.bold` alone when it doesn't depend on the state, as a Text's.
+                    let weight = weight.strip_prefix("Font.Weight").map_or(weight.clone(), String::from);
+                    span.push_str(&format!(".fontWeight({weight})"));
+                }
+                if *italic {
+                    span.push_str(".italic()");
+                }
+                if *strike {
+                    span.push_str(".strikethrough()");
+                }
+                // Interpolated, as `+` between Texts is deprecated.
+                code.line(format!("text = Text(\"\\(text)\\({span})\")"));
+            }
+            Run::If { test: t, then, otherwise } => {
+                code.line(format!("if {} {{", test(t)));
+                code.indent(|code| spans(code, then));
+                if !otherwise.is_empty() {
+                    code.line("} else {");
+                    code.indent(|code| spans(code, otherwise));
+                }
+                code.line("}");
+            }
+            Run::For { field, item, index, runs } => {
+                let index = index.as_ref().filter(|index| lower::run_reads(runs).contains(&local(index)));
+                let over = match index {
+                    Some(index) => format!("for ({}, {}) in store.{}.enumerated() {{", local(index), local(item), camel(&field.to_string())),
+                    None => format!("for {} in store.{} {{", local(item), camel(&field.to_string())),
+                };
+                code.lambda(over, "", |code| spans(code, runs));
+            }
+        }
+    }
+}
+
 fn action(action: &ActionRef) -> String {
     match action {
         ActionRef::Plain(name) => match param_name(name) {
@@ -650,9 +707,22 @@ fn dress(code: &mut Code, style: &Style, frame: Frame) {
             if let Some(label) = &style.label {
                 code.line(format!(".accessibilityLabel({})", words(label)));
             }
+            if let Some(checked) = &style.checked {
+                // VoiceOver's word for a checked row, as UIKit's own lists say it.
+                code.line(format!(".accessibilityAddTraits({} ? .isSelected : [])", test(checked)));
+            }
         } else if let Some(label) = &style.label {
             code.line(".accessibilityElement(children: .ignore)");
             code.line(format!(".accessibilityLabel({})", words(label)));
+        } else if frame.container && (style.value.is_some() || style.heading) {
+            // One element, as a Text is, to carry them: its children's words are its label.
+            code.line(".accessibilityElement(children: .combine)");
+        }
+        if let Some(value) = &style.value {
+            code.line(format!(".accessibilityValue({})", words(value)));
+        }
+        if style.heading {
+            code.line(".accessibilityAddTraits(.isHeader)");
         }
         if let Some(id) = &style.id {
             // A container that isn't an element gives its ID to everything in it, over their own.
@@ -863,8 +933,17 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
             });
             dress(code, style, Frame { fill: fills(node, align), fixed: fixed_at(style, align), container: true, ..Frame::default() });
         }
-        Kind::Text { source, style: text_style, ink, options } => {
-            code.line(format!("Text({})", words(source)));
+        Kind::Text { source, style: text_style, ink, options, runs } => {
+            if runs.is_empty() {
+                code.line(format!("Text({})", words(source)));
+            } else {
+                // One Text of Texts joined: it wraps as one, and VoiceOver reads it as one.
+                code.lambda("({ () -> Text in", "())", |code| {
+                    code.line("var text = Text(verbatim: \"\")");
+                    spans(code, runs);
+                    code.line("return text");
+                });
+            }
             code.indent(|code| {
                 match text_style {
                     TextStyle::Title => code.line(".font(.title.bold())"),

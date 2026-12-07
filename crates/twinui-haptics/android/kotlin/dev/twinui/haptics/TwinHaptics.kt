@@ -12,7 +12,7 @@ import uniffi.twinui_haptics.Haptic
 import uniffi.twinui_haptics.HapticsPlatform
 import uniffi.twinui_haptics.installHapticsPlatform
 
-/** twinui-haptics on Android: the vibrator for the warning and the alarm, the view's reject haptic for an error. */
+/** twinui-haptics on Android: the vibrator for the warning and the alarm, the view's haptics for an error and a tap. */
 object TwinHaptics {
     fun install(application: Application) {
         installHapticsPlatform(Adapter(application))
@@ -30,12 +30,15 @@ object TwinHaptics {
                 )
                 Haptic.ALARM -> vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 200, 500), -1))
                 // A view's haptic, on the screen in front (none without one).
-                Haptic.ERROR -> main.post {
-                    val view = TwinRuntime.activity?.window?.decorView ?: return@post
-                    view.performHapticFeedback(
-                        if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS,
-                    )
-                }
+                Haptic.ERROR -> viewHaptic(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS)
+                Haptic.TAP -> viewHaptic(HapticFeedbackConstants.CONTEXT_CLICK)
+            }
+        }
+
+        private fun viewHaptic(constant: Int) {
+            main.post {
+                val view = TwinRuntime.activity?.window?.decorView ?: return@post
+                view.performHapticFeedback(constant)
             }
         }
     }

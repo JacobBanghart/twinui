@@ -8,6 +8,93 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
 
 ## [Unreleased]
 
+### Breaking
+
+- **iOS: iPhone only by default.** The generated project writes `TARGETED_DEVICE_FAMILY`; it's
+  iPhone (`1`) unless twinui.toml says `[ios] devices = "iphone-and-ipad"`. XcodeGen's own
+  default was iPhone and iPad, which put the app in the iPad App Store without asking. An app
+  that ships for iPad adds that line.
+- **twinui-posthog:** `PostHogPlatform` gains `flush` and `reset` (UniFFI's foreign traits can't
+  have default methods): a test fake implements them.
+- **twinui-photos:** `PhotosPlatform::pick` takes a `PickOptions` too: a test fake adds the
+  parameter.
+- **twinui-contacts:** `ContactsPlatform` gains `pick_phone`: a test fake implements it.
+- **twinui-haptics:** `Haptic` has a new variant, `Tap`: a `match` on it adds the arm.
+- **twinui-notifications:** `NotificationsPlatform` gains `open_settings`, `cancel_legacy`,
+  `delete_channel` and `watch_extras`: a test fake implements them.
+
+### Added
+
+- **twinui-posthog:** `flush()` sends the queued events now (an event that must arrive though a
+  crash may follow), and `reset()` forgets the identity, the anonymous id and stored properties
+  (an account deleted).
+- **twinui-notifications:** `open_settings()` opens the app's notification settings (Android's
+  page for the app's notifications, iOS's Settings › Notifications › the app).
+- **twinui-notifications:** for an app that replaces one which scheduled its own notifications:
+  `cancel_legacy(LegacyIds { android, ios })` cancels pending and takes down delivered ones by the
+  platform's ids (Android notification ids, iOS request identifiers), `delete_channel(id)` deletes
+  an Android channel, and `on_legacy_opened(&["extra"], |tap| …)` hears a tap on one of them: on
+  Android an intent the app is opened with that carries a named extra, on iOS any tapped
+  notification twinui didn't post (`LegacyTap { identifier, extras }`).
+- **twinui-photos:** `pick_with(source, PickOptions { max_side: Some(1024) }, …)` caps the
+  photo's longest side (Android's cropper `RESIZE_INSIDE`, iOS scales before encoding), so a
+  50 MP camera's photo isn't a 7,000 px JPEG.
+- **twinui-contacts:** `pick_phone(|pick| …)`: the person picks one phone number in the
+  system's picker (Android's `ACTION_PICK` on the phone numbers, which grants the app that entry;
+  iOS's contact picker on the phone numbers), and the app gets that number and the name, with no
+  permission on either platform. Permissions are opt-in: `pick`, `find`, `permission` and
+  `request_permission` are the `address-book` feature, on by default, which brings
+  READ_CONTACTS and WRITE_CONTACTS (in the app's manifest, no longer the module's) and
+  `[contacts] contacts-reason`. An app that only picks numbers sets `default-features = false`
+  and asks for nothing. Capabilities can put permissions and Info.plist keys behind a feature
+  (`android-features.<f>.permissions`, `ios-features.<f>.info`).
+- **Runtime:** `twinui::platform::app_version()` and `app_build()`: the installed package's
+  version and build as the OS reads them (Android's `versionName`/`versionCode`, iOS's
+  `CFBundleShortVersionString`/`CFBundleVersion`), so an About screen shows what was built,
+  whatever stamped twinui.toml's `[app] version` and `build` before the build.
+- **twinui.toml:** `[app] orientation = "portrait"` locks the app to portrait on both platforms
+  (Android's `screenOrientation`, iOS's `UISupportedInterfaceOrientations`). `[ios]`:
+  `devices` (`"iphone"`, `"iphone-and-ipad"`), `full-screen` (`UIRequiresFullScreen`), `info`
+  (extra Info.plist keys, `ITSAppUsesNonExemptEncryption = false`, say), and `[ios.privacy]`
+  (`tracking`, `tracking-domains`, `collected`, `api`).
+- **iOS:** every app gets a `PrivacyInfo.xcprivacy`: the runtime's required-reason APIs
+  (UserDefaults; file timestamps with `Image(url:)`) and the app's from `[ios.privacy]`.
+- **twinui-notifications:** `[notifications] small-icon` in twinui.toml: the app's status-bar
+  icon on Android (a vector drawable, PNG or WebP) in place of twinui's bell. Capabilities take
+  such a file through `android-drawables` in `[package.metadata.twinui]`.
+- **Views:** three accessibility attributes on Column, Row, Box, Flow, Card and Text.
+  `heading: true` makes it a heading TalkBack and VoiceOver jump between (Compose `heading()`,
+  SwiftUI `.isHeader`). `checked: done` (a bool of the state, or the row's: `checked:
+  step.done`) makes a tappable one a checkbox its `action:` toggles: Compose's `toggleable` with
+  the Checkbox role, SwiftUI's selected trait while checked. `value:` (words, or a String of the
+  state or the row) is what it's at, read after its words (Compose's state description, SwiftUI's
+  `accessibilityValue`): a checked row's "Done"/"Not done" in the app's words. They aren't shared
+  attributes: a component's parameter can still be called `heading` or `value`.
+- **Views:** a Text in runs. With a block instead of its words, `Text(style: body) { Span("Call
+  ") Span(name, weight: bold) }` is one paragraph made of Spans, each with its own `color:`,
+  `background:` (behind the words only, as a highlighter's), `weight:`, `italic:` and `strike:`;
+  `for` and `if` go around Spans, so a list of parts from Rust shows with its blanks highlighted.
+  It wraps as one and screen readers read it as one: Compose's `AnnotatedString`, SwiftUI's
+  Texts joined (the runtime's `twinHighlighted` for a background).
+
+- **Icons:** `lightbulb.fill`, `tshirt.fill` (Material's hanger, `Checkroom`: it has no shirt),
+  `doc.text.fill` and `bell.fill`.
+- **twinui-haptics:** `Haptic::Tap`, a light tap: iOS's light impact, Android's view click
+  haptic.
+
+### Generated code
+
+- Every screen imports `androidx.compose.ui.semantics.heading`.
+
+### Changed
+
+- **twinui-photos:** the picked photo is copied (Android) and scaled and encoded (iOS) off the UI
+  thread.
+
+- **twinui-links:** `dial` keeps `,` (a pause) and `;` (wait), RFC 3966's dialer extensions, so
+  an extension after the number (`"+15550100100,,123"`) reaches the dialer. They used to be
+  dropped with the punctuation.
+
 ## [0.2.0] - 2026-12-07
 
 Everything since main (b9b24ba, the untagged 0.1.0): the port of a production app from Kotlin
@@ -75,6 +162,9 @@ twinui-notifications 4); the runtime crate `twinui` passes.
   (texts to several people): a test fake of `LinksPlatform` changes. 30db9f1, 4be2b8e
 - **twinui-notifications:** `request_permission` takes a callback with the answer, and
   `NotificationsPlatform` gains `exact_alarms`: fakes change. 684000b, f427d90
+- **twinui-photos:** `PhotosPlatform::pick` takes a `PickOptions` too: a test fake adds the
+  parameter.
+- **twinui-contacts:** `ContactsPlatform` gains `pick_phone`: a test fake implements it.
 - **twinui-notifications:** `NotificationsPlatform` gains `open_exact_alarm_settings`: fakes
   change.
 - **Backup is off:** a generated Android app has `android:allowBackup="false"` and data-extraction

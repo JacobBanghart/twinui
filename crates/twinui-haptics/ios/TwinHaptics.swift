@@ -1,7 +1,7 @@
 import AudioToolbox
 import UIKit
 
-/// twinui-haptics on iOS: the notification feedback generator, and the long vibration for an alarm.
+/// twinui-haptics on iOS: the notification feedback generator, a light impact for a tap, and the long vibration for an alarm.
 enum TwinHaptics {
     static func install() {
         installHapticsPlatform(platform: Adapter())
@@ -11,6 +11,8 @@ enum TwinHaptics {
         func play(haptic: Haptic) {
             DispatchQueue.main.async {
                 switch haptic {
+                case .tap:
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 case .warning:
                     UINotificationFeedbackGenerator().notificationOccurred(.warning)
                 case .error:

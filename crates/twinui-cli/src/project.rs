@@ -110,6 +110,18 @@ pub struct AppConfig {
     /// Behind the icon on Android, where it's cut to the launcher's shape ("#RRGGBB").
     #[serde(default = "default_icon_background")]
     pub icon_background: String,
+    /// Which ways the app turns: `any` (the default: as the phone is held) or `portrait`, on
+    /// both platforms.
+    #[serde(default)]
+    pub orientation: Orientation,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum Orientation {
+    #[default]
+    Any,
+    Portrait,
 }
 
 /// `id` is Android's application id, iOS's bundle id, the generated code's package and a path
@@ -198,6 +210,11 @@ pub struct CapabilityMeta {
     /// nothing, and the module's own resources stay.
     #[serde(default)]
     pub android_resources_if: BTreeMap<String, BTreeMap<String, String>>,
+    /// Drawable → optional key in the capability's twinui.toml section naming a file in the app
+    /// crate (`assets/notification.xml`): the app's picture in place of the module's drawable of
+    /// that name (a notification's small icon). Absent, the module's stays.
+    #[serde(default)]
+    pub android_drawables: BTreeMap<String, String>,
     #[serde(default)]
     pub android_dependencies: Vec<String>,
     /// Maven repositories (URLs) its dependencies come from, besides Google's and Maven Central.
@@ -218,6 +235,17 @@ pub struct CapabilityMeta {
     /// Swift packages its Swift uses (the PostHog SDK): XcodeGen `packages`, linked to the app.
     #[serde(default)]
     pub ios_packages: Vec<SwiftPackage>,
+    /// What goes into the iOS app only with one of the crate's features on: feature → what.
+    #[serde(default)]
+    pub ios_features: BTreeMap<String, IosFeature>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "kebab-case", deny_unknown_fields)]
+pub struct IosFeature {
+    /// Info.plist key → key in the capability's twinui.toml section, as `ios-info`.
+    #[serde(default)]
+    pub info: BTreeMap<String, String>,
 }
 
 #[derive(Deserialize, Default)]
@@ -230,6 +258,10 @@ pub struct AndroidFeature {
     /// Its android/network-security.xml goes into the config the CLI writes for pins.
     #[serde(default)]
     pub network_security: bool,
+    /// Permissions the app's manifest asks for (`android.permission.READ_CONTACTS`): what an API
+    /// behind the feature needs, which an app without the feature doesn't ask for.
+    #[serde(default)]
+    pub permissions: Vec<String>,
 }
 
 /// `{ name = "PostHog", url = "https://github.com/PostHog/posthog-ios", from = "3.0.0" }`; the
@@ -260,6 +292,17 @@ impl Capability {
     /// The Maven repositories they come from.
     pub fn android_repositories(&self) -> impl Iterator<Item = &String> {
         self.meta.android_repositories.iter().chain(self.android_features().flat_map(|f| &f.repositories))
+    }
+
+    /// The permissions its features on the app's side ask for.
+    pub fn android_permissions(&self) -> impl Iterator<Item = &String> {
+        self.android_features().flat_map(|f| &f.permissions)
+    }
+
+    /// Info.plist keys it asks for, and the twinui.toml key of each: its own, then its features'.
+    pub fn ios_info(&self) -> impl Iterator<Item = (&String, &String)> {
+        let features = self.meta.ios_features.iter().filter(|(feature, _)| self.features.contains(*feature)).flat_map(|(_, f)| &f.info);
+        self.meta.ios_info.iter().chain(features)
     }
 
     /// Whether its android/network-security.xml goes into the app's: only for a feature that needs it.
@@ -493,6 +536,19 @@ impl Project {
                 format!("{}: `{key}` under [{}] in twinui.toml must be `true` or `false`: {why}", capability.package, capability.meta.name)
             }),
         }
+    }
+
+    /// A file in the app crate that a capability's section of twinui.toml names, optional: None
+    /// when the key is absent, an error when it isn't a string or names no file.
+    pub fn setting_file(&self, capability: &Capability, key: &str, why: &str) -> Result<Option<PathBuf>, String> {
+        let Some(value) = self.config.sections.get(&capability.meta.name).and_then(|section| section.get(key)) else { return Ok(None) };
+        let section = &capability.meta.name;
+        let relative = value.as_str().ok_or_else(|| format!("twinui.toml [{section}] {key}: a path in the app crate (\"assets/…\"): {why}"))?;
+        let path = self.dir.join(relative);
+        if !path.is_file() {
+            return Err(format!("twinui.toml [{section}] {key} = \"{relative}\": no such file in {}", self.dir.display()));
+        }
+        Ok(Some(path))
     }
 
     /// A value from a capability's section of twinui.toml, required: words, or `{ t = "ns:key" }`.

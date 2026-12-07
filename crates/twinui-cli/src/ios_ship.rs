@@ -94,7 +94,9 @@ impl Signing {
                 "provisioning-updates" => {
                     signing.provisioning_updates = value.as_bool().ok_or("twinui.toml [ios] provisioning-updates is true or false")?;
                 }
-                _ => return Err(format!("twinui.toml [ios] has no `{key}` (it has team, export, profile, provisioning-updates)")),
+                // The app's shape, read by crate::ios::Shape.
+                "devices" | "full-screen" | "info" | "privacy" => {}
+                _ => return Err(format!("twinui.toml [ios] has no `{key}` (it has team, export, profile, provisioning-updates, devices, full-screen, info, privacy)")),
             }
         }
         if env_team.is_some() {

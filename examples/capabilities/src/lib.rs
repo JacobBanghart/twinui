@@ -4,7 +4,26 @@
 //! nothing), and so flows/ can drive the real ones on a phone.
 
 use twinui_contacts::Pick;
-use twinui_photos::{Photo, Source};
+use twinui_photos::{Photo, PickOptions, Source};
+
+/// The longest side of a picked photo: the seeded 640 x 480 photo's square crop is 480 px, so the
+/// flow sees the cap at work.
+pub const PHOTO_MAX_SIDE: u32 = 256;
+
+/// A JPEG's width and height, from its first frame header.
+pub fn jpeg_size(bytes: &[u8]) -> Option<(u32, u32)> {
+    let mut at = 2;
+    while at + 9 <= bytes.len() {
+        let (marker, length) = (bytes[at + 1], u16::from_be_bytes([bytes[at + 2], bytes[at + 3]]) as usize);
+        if matches!(marker, 0xC0..=0xC3) {
+            let height = u16::from_be_bytes([bytes[at + 5], bytes[at + 6]]);
+            let width = u16::from_be_bytes([bytes[at + 7], bytes[at + 8]]);
+            return Some((width.into(), height.into()));
+        }
+        at += 2 + length;
+    }
+    None
+}
 
 uniffi::setup_scaffolding!();
 
@@ -62,17 +81,23 @@ twinui::screen! {
         }
 
         fn pick_photo(source: Source) {
-            twinui_photos::pick(source, |photo| {
+            twinui_photos::pick_with(source, PickOptions { max_side: Some(PHOTO_MAX_SIDE) }, |photo| {
                 CapabilitiesModel::shared().update(|s| match photo {
                     Photo::Picked { path } => {
-                        let kb = std::fs::metadata(&path).map_or(0, |m| m.len() / 1024);
-                        s.photo_status = format!("Picked a square photo, {kb} KB");
+                        let bytes = std::fs::read(&path).unwrap_or_default();
+                        let (width, height) = jpeg_size(&bytes).unwrap_or((0, 0));
+                        s.photo_status = format!("Picked a square photo, {width} x {height} px, {} KB", bytes.len() / 1024);
                         s.photo = path;
                     }
                     Photo::Cancelled => s.photo_status = "Cancelled".into(),
                     Photo::Failed => s.photo_status = "The picker failed".into(),
                 });
             });
+        }
+
+        /// What the OS says is installed: twinui.toml's version and build, as built.
+        fn version_line(&self) -> String {
+            format!("Version {} ({})", twinui::platform::app_version(), twinui::platform::app_build())
         }
 
         fn has_photo(&self) -> bool {
@@ -111,6 +136,7 @@ twinui::screen! {
             Text(haptic, id: "caps-haptic")
             Button("Send an event", action: track, id: "caps-track")
             Text(analytics, id: "caps-analytics")
+            Text(version_line, style: caption, id: "caps-version")
             Spacer()
         }
     }

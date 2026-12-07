@@ -14,6 +14,7 @@ final class CapabilitiesStore {
     private(set) var haptic: String
     private(set) var analytics: String
     private(set) var contactAnswers: String
+    private(set) var versionLine: String
     private(set) var hasPhoto: Bool
 
     init(model: CapabilitiesModel = CapabilitiesModel.shared()) {
@@ -23,6 +24,7 @@ final class CapabilitiesStore {
         haptic = model.haptic()
         analytics = model.analytics()
         contactAnswers = model.contactAnswers()
+        versionLine = model.versionLine()
         hasPhoto = model.hasPhoto()
         model.observe(observer: CapabilitiesObserverRelay { [weak self] names in self?.refresh(names) })
     }
@@ -45,6 +47,9 @@ final class CapabilitiesStore {
             case "contact_answers":
                 let contactAnswers = model.contactAnswers()
                 if contactAnswers != self.contactAnswers { self.contactAnswers = contactAnswers }
+            case "version_line":
+                let versionLine = model.versionLine()
+                if versionLine != self.versionLine { self.versionLine = versionLine }
             case "has_photo":
                 let hasPhoto = model.hasPhoto()
                 if hasPhoto != self.hasPhoto { self.hasPhoto = hasPhoto }
@@ -132,6 +137,10 @@ struct CapabilitiesScreen: View {
                 .accessibilityIdentifier("caps-track")
             Text(store.analytics)
                 .accessibilityIdentifier("caps-analytics")
+            Text(store.versionLine)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("caps-version")
             Spacer()
         }
             .padding(16)

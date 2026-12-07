@@ -49,6 +49,14 @@ final class TwinPostHog: PostHogPlatform, @unchecked Sendable {
         afterSetup { PostHogSDK.shared.identify(distinctId) }
     }
 
+    func flush() {
+        afterSetup { PostHogSDK.shared.flush() }
+    }
+
+    func reset() {
+        afterSetup { PostHogSDK.shared.reset() }
+    }
+
     private func afterSetup(_ call: @escaping @Sendable () -> Void) {
         if lock.withLock({ settingUp }) { TwinStart.post(call) } else { call() }
     }

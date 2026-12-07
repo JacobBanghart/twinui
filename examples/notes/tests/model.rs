@@ -113,8 +113,9 @@ mod capabilities {
     use std::sync::{Arc, Mutex};
 
     use notes::NotesModel;
+    use twinui_contacts::{ContactsPlatform, Pick};
     use twinui_links::LinksPlatform;
-    use twinui_notifications::{Alert, Channel, NotificationsPlatform, Ongoing};
+    use twinui_notifications::{Alert, Channel, LegacyIds, LegacyTap, NotificationsPlatform, Ongoing};
 
     #[derive(Default)]
     struct Phone {
@@ -124,6 +125,9 @@ mod capabilities {
         opened: Mutex<Vec<String>>,
         exact: Mutex<Option<bool>>,
         exact_pages: Mutex<u32>,
+        settings_pages: Mutex<u32>,
+        watched: Mutex<Vec<String>>,
+        number_pickers: Mutex<u32>,
     }
 
     impl NotificationsPlatform for Phone {
@@ -153,6 +157,29 @@ mod capabilities {
         fn hide_ongoing(&self) {
             *self.ongoing.lock().unwrap() = None;
         }
+        fn open_settings(&self) -> bool {
+            *self.settings_pages.lock().unwrap() += 1;
+            true
+        }
+        fn cancel_legacy(&self, _: LegacyIds) {}
+        fn delete_channel(&self, _: String) {}
+        fn watch_extras(&self, names: Vec<String>) {
+            *self.watched.lock().unwrap() = names;
+        }
+    }
+
+    impl ContactsPlatform for Phone {
+        fn pick(&self) {
+            unreachable!("Notes picks numbers, not contacts")
+        }
+        fn pick_phone(&self) {
+            *self.number_pickers.lock().unwrap() += 1;
+        }
+        fn permission(&self) -> twinui_contacts::ContactsPermission {
+            unreachable!("Notes never reads the address book")
+        }
+        fn request_permission(&self) {}
+        fn find(&self, _: u64, _: String) {}
     }
 
     impl LinksPlatform for Phone {
@@ -244,6 +271,39 @@ mod capabilities {
         twinui_notifications::notification_opened(2);
         twinui::task::settle();
         assert_ne!(model.status_line(), "Opened from the reminder");
+    }
+
+    /// The number picker, then what the person picked on the status line.
+    #[test]
+    fn a_picked_number_shows() {
+        let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let phone = Arc::new(Phone::default());
+        twinui_contacts::install_contacts_platform(phone.clone());
+        let model = NotesModel::shared();
+        model.pick_number();
+        assert_eq!(*phone.number_pickers.lock().unwrap(), 1);
+        twinui_contacts::contacts_picked(Pick::Picked { name: "Ada Lovelace".into(), phone: "+1 555 0100".into() });
+        twinui::task::settle();
+        assert_eq!(model.status_line(), "Picked Ada Lovelace, +1 555 0100");
+    }
+
+    /// The settings button opens the system's page; a tap on a reminder an earlier Notes posted
+    /// (its intent's `open_note`) reaches the status line too, with what it carried.
+    #[test]
+    fn notification_settings_and_an_older_reminder() {
+        let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let phone = Arc::new(Phone::default());
+        twinui_notifications::install_notifications_platform(phone.clone());
+        notes::start();
+        assert_eq!(*phone.watched.lock().unwrap(), [notes::LEGACY_EXTRA], "the adapter watches for the extra");
+        let model = NotesModel::shared();
+        model.notification_settings();
+        assert_eq!(*phone.settings_pages.lock().unwrap(), 1);
+
+        let extras = [(notes::LEGACY_EXTRA.to_string(), "true".to_string())].into_iter().collect();
+        twinui_notifications::notification_legacy_opened(LegacyTap { identifier: None, extras });
+        twinui::task::settle();
+        assert_eq!(model.status_line(), "Opened from an older reminder (open_note=true)");
     }
 }
 

@@ -7,6 +7,7 @@ struct TwinApp: App {
     init() {
         TwinPlatform.start(backup: false)
         TwinDialogs.install()
+        TwinContacts.install()
         TwinLinks.install()
         TwinNotifications.install()
         start()

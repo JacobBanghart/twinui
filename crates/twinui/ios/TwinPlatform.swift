@@ -13,6 +13,9 @@ enum TwinPlatform {
         taskMainLoop(main: TwinMainLoop())
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         platformStarted(dataDir: documents.path, locale: locale, darkMode: dark, utcOffsetMinutes: offset, debuggable: debuggable)
+        // twinui::platform::app_version and app_build, from the installed bundle.
+        let info = Bundle.main.infoDictionary ?? [:]
+        platformApp(version: info["CFBundleShortVersionString"] as? String ?? "", build: info["CFBundleVersion"] as? String ?? "")
         TwinLanguage.install()
         // The locale, the time zone, and the UTC offset (daylight saving time starts or ends, or
         // the app comes back after a while) can all change while the app runs.

@@ -103,6 +103,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
@@ -136,6 +137,8 @@ class CapabilitiesStore(val model: CapabilitiesModel) : CapabilitiesObserver {
         private set
     var contactAnswers: String by mutableStateOf(model.contactAnswers())
         private set
+    var versionLine: String by mutableStateOf(model.versionLine())
+        private set
     var hasPhoto: Boolean by mutableStateOf(model.hasPhoto())
         private set
 
@@ -158,6 +161,7 @@ class CapabilitiesStore(val model: CapabilitiesModel) : CapabilitiesObserver {
                 "haptic" -> this.haptic = model.haptic()
                 "analytics" -> this.analytics = model.analytics()
                 "contact_answers" -> this.contactAnswers = model.contactAnswers()
+                "version_line" -> this.versionLine = model.versionLine()
                 "has_photo" -> this.hasPhoto = model.hasPhoto()
             }
         }
@@ -256,6 +260,12 @@ fun CapabilitiesScreen(modifier: Modifier = Modifier, store: CapabilitiesStore =
             text = store.analytics,
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.testTag("caps-analytics"),
+        )
+        Text(
+            text = store.versionLine,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("caps-version"),
         )
         Spacer(Modifier.weight(1f))
     }

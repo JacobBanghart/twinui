@@ -10,7 +10,7 @@ pub struct Attribute;
 
 /// Children top to bottom (SwiftUI `VStack`, Compose `Column`).
 ///
-/// Attributes: `id`, `gap`, `align`, `progress`, `progress_color`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
+/// Attributes: `id`, `gap`, `align`, `progress`, `progress_color`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Column;
 
 impl Column {
@@ -118,6 +118,18 @@ impl Column {
     ///
     /// Takes words or a String binding.
     pub const label: Attribute = Attribute;
+    /// What it's at, read after its words: a checked row's "Done", a tally's "3 of 5".
+    ///
+    /// Takes words or a String binding.
+    pub const value: Attribute = Attribute;
+    /// Read as a heading: TalkBack and VoiceOver can jump from heading to heading.
+    ///
+    /// Takes true or false.
+    pub const heading: Attribute = Attribute;
+    /// A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state ("Done", "Not done") instead of the platform's.
+    ///
+    /// Takes a bool field or method, or the row item's (`item.done`).
+    pub const checked: Attribute = Attribute;
     /// Dimmed to half while true, but still tappable.
     ///
     /// Takes a bool field or method.
@@ -158,7 +170,7 @@ impl Column {
 
 /// Children side by side, centered vertically (SwiftUI `HStack`, Compose `Row`).
 ///
-/// Attributes: `id`, `gap`, `align`, `justify`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
+/// Attributes: `id`, `gap`, `align`, `justify`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Row;
 
 impl Row {
@@ -262,6 +274,18 @@ impl Row {
     ///
     /// Takes words or a String binding.
     pub const label: Attribute = Attribute;
+    /// What it's at, read after its words: a checked row's "Done", a tally's "3 of 5".
+    ///
+    /// Takes words or a String binding.
+    pub const value: Attribute = Attribute;
+    /// Read as a heading: TalkBack and VoiceOver can jump from heading to heading.
+    ///
+    /// Takes true or false.
+    pub const heading: Attribute = Attribute;
+    /// A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state ("Done", "Not done") instead of the platform's.
+    ///
+    /// Takes a bool field or method, or the row item's (`item.done`).
+    pub const checked: Attribute = Attribute;
     /// Dimmed to half while true, but still tappable.
     ///
     /// Takes a bool field or method.
@@ -302,7 +326,7 @@ impl Row {
 
 /// Children layered on each other, each at its natural size (SwiftUI `ZStack`, Compose `Box`). Without children, a shape: a dot, a knob.
 ///
-/// Attributes: `id`, `align`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
+/// Attributes: `id`, `align`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Box;
 
 impl Box {
@@ -398,6 +422,18 @@ impl Box {
     ///
     /// Takes words or a String binding.
     pub const label: Attribute = Attribute;
+    /// What it's at, read after its words: a checked row's "Done", a tally's "3 of 5".
+    ///
+    /// Takes words or a String binding.
+    pub const value: Attribute = Attribute;
+    /// Read as a heading: TalkBack and VoiceOver can jump from heading to heading.
+    ///
+    /// Takes true or false.
+    pub const heading: Attribute = Attribute;
+    /// A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state ("Done", "Not done") instead of the platform's.
+    ///
+    /// Takes a bool field or method, or the row item's (`item.done`).
+    pub const checked: Attribute = Attribute;
     /// Dimmed to half while true, but still tappable.
     ///
     /// Takes a bool field or method.
@@ -438,7 +474,7 @@ impl Box {
 
 /// Children in rows that wrap (chips), each at its natural size.
 ///
-/// Attributes: `id`, `gap`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
+/// Attributes: `id`, `gap`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Flow;
 
 impl Flow {
@@ -526,6 +562,18 @@ impl Flow {
     ///
     /// Takes words or a String binding.
     pub const label: Attribute = Attribute;
+    /// What it's at, read after its words: a checked row's "Done", a tally's "3 of 5".
+    ///
+    /// Takes words or a String binding.
+    pub const value: Attribute = Attribute;
+    /// Read as a heading: TalkBack and VoiceOver can jump from heading to heading.
+    ///
+    /// Takes true or false.
+    pub const heading: Attribute = Attribute;
+    /// A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state ("Done", "Not done") instead of the platform's.
+    ///
+    /// Takes a bool field or method, or the row item's (`item.done`).
+    pub const checked: Attribute = Attribute;
     /// Dimmed to half while true, but still tappable.
     ///
     /// Takes a bool field or method.
@@ -686,7 +734,7 @@ impl Scroll {
 
 /// `Column(look: card, …)`: a rounded column on the theme's surface, edged unless it names its own fill, filling across, flush, 16 inside. The `card` look goes on anything: `Row(look: card)`, `Text(look: card)`. `[look.card]` in theme.toml adds to it.
 ///
-/// Attributes: `id`, `gap`, `align`, `progress`, `progress_color`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
+/// Attributes: `id`, `gap`, `align`, `progress`, `progress_color`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Card;
 
 impl Card {
@@ -794,6 +842,18 @@ impl Card {
     ///
     /// Takes words or a String binding.
     pub const label: Attribute = Attribute;
+    /// What it's at, read after its words: a checked row's "Done", a tally's "3 of 5".
+    ///
+    /// Takes words or a String binding.
+    pub const value: Attribute = Attribute;
+    /// Read as a heading: TalkBack and VoiceOver can jump from heading to heading.
+    ///
+    /// Takes true or false.
+    pub const heading: Attribute = Attribute;
+    /// A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state ("Done", "Not done") instead of the platform's.
+    ///
+    /// Takes a bool field or method, or the row item's (`item.done`).
+    pub const checked: Attribute = Attribute;
     /// Dimmed to half while true, but still tappable.
     ///
     /// Takes a bool field or method.
@@ -892,11 +952,11 @@ impl Modal {
     pub const margin_end: Attribute = Attribute;
 }
 
-/// Words: a literal, `t("ns:key", name: value…)`, a binding (String, Option<String>, i32, f64), or a Rust expression (`format!(…)`, `name.len()`).
+/// Words: a literal, `t("ns:key", name: value…)`, a binding (String, Option<String>, i32, f64), or a Rust expression (`format!(…)`, `name.len()`). Or, with a block instead, its words in runs: `Text(style: body) { Span("Call ") Span(name, weight: bold, color: accent) }`, with `for` and `if` around Spans, one paragraph that wraps and is read as one.
 ///
 /// First, unnamed: the text.
 ///
-/// Attributes: `id`, `align`, `style`, `color`, `weight`, `upper`, `lines`, `tracking`, `italic`, `strike`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
+/// Attributes: `id`, `align`, `style`, `color`, `weight`, `upper`, `lines`, `tracking`, `italic`, `strike`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Text;
 
 impl Text {
@@ -1024,6 +1084,18 @@ impl Text {
     ///
     /// Takes words or a String binding.
     pub const label: Attribute = Attribute;
+    /// What it's at, read after its words: a checked row's "Done", a tally's "3 of 5".
+    ///
+    /// Takes words or a String binding.
+    pub const value: Attribute = Attribute;
+    /// Read as a heading: TalkBack and VoiceOver can jump from heading to heading.
+    ///
+    /// Takes true or false.
+    pub const heading: Attribute = Attribute;
+    /// A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state ("Done", "Not done") instead of the platform's.
+    ///
+    /// Takes a bool field or method, or the row item's (`item.done`).
+    pub const checked: Attribute = Attribute;
     /// Dimmed to half while true, but still tappable.
     ///
     /// Takes a bool field or method.
@@ -1060,6 +1132,36 @@ impl Text {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const padding_end: Attribute = Attribute;
+}
+
+/// A run of a Text's words with a look of its own (color, highlight, weight, italic, struck through), only in a Text's block: `Text { for part in parts { if part.blank { Span(part.text, background: highlight, weight: bold) } else { Span(part.text) } } }`. Compose's AnnotatedString span, SwiftUI's Texts joined.
+///
+/// First, unnamed: the words.
+///
+/// Attributes: `color`, `background`, `weight`, `italic`, `strike`.
+pub struct Span;
+
+impl Span {
+    /// Its words' color. Without it, the Text's.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const color: Attribute = Attribute;
+    /// A color behind its words only, as a highlighter's (a fill in the words, not a box).
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const background: Attribute = Attribute;
+    /// Its words' weight. Without it, the Text's.
+    ///
+    /// Takes regular | medium | semibold | bold, or `if … { a } else { b }`.
+    pub const weight: Attribute = Attribute;
+    /// Italic.
+    ///
+    /// Takes true or false.
+    pub const italic: Attribute = Attribute;
+    /// Struck through.
+    ///
+    /// Takes true or false.
+    pub const strike: Attribute = Attribute;
 }
 
 /// An input editing a String field (the platform's outlined field, or the app's look with `style:`/`background:` or theme.toml's [defaults.TextField]).

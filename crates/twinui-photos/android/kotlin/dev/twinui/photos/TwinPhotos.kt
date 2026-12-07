@@ -16,6 +16,7 @@ import dev.twinui.runtime.TwinResult
 import java.io.File
 import uniffi.twinui_photos.Photo
 import uniffi.twinui_photos.PhotosPlatform
+import uniffi.twinui_photos.PickOptions
 import uniffi.twinui_photos.Source
 import uniffi.twinui_photos.installPhotosPlatform
 import uniffi.twinui_photos.photosPicked
@@ -29,11 +30,18 @@ object TwinPhotos {
     private lateinit var crop: TwinResult<CropImageContractOptions, CropImageView.CropResult>
     private lateinit var library: TwinResult<PickVisualMediaRequest, Uri?>
 
+    /** The pick that's showing's options, for the cropper the library's answer starts. */
+    @Volatile private var pending = PickOptions(null)
+
     fun install(application: Application) {
         crop = TwinResult(application, "twinui-photos-crop", CropImageContract()) { activity, result ->
             val cropped = result.uriContent
             when {
-                cropped != null -> photosPicked(copy(activity, cropped)?.let { Photo.Picked(it) } ?: Photo.Failed)
+                // The copy is disk work: off the main thread (the answer reaches Rust from any thread).
+                cropped != null -> {
+                    val context = activity.applicationContext
+                    Thread({ photosPicked(copy(context, cropped)?.let { Photo.Picked(it) } ?: Photo.Failed) }, "twinui-photos").start()
+                }
                 result.error != null -> photosPicked(Photo.Failed)
                 else -> photosPicked(Photo.Cancelled)
             }
@@ -41,27 +49,36 @@ object TwinPhotos {
         library = TwinResult(application, "twinui-photos-library", ActivityResultContracts.PickVisualMedia()) { activity, uri ->
             if (uri == null) {
                 photosPicked(Photo.Cancelled)
-            } else if (!crop.launch(CropImageContractOptions(uri, options()), activity)) {
+            } else if (!crop.launch(CropImageContractOptions(uri, cropOptions(pending)), activity)) {
                 photosPicked(Photo.Failed)
             }
         }
         installPhotosPlatform(Adapter)
     }
 
-    /** expo-image-picker's allowsEditing, aspect 1:1, quality 0.8. */
-    private fun options() = CropImageOptions().apply {
+    /**
+     * expo-image-picker's allowsEditing, aspect 1:1, quality 0.8; scaled down to fit max_side
+     * (the cropper decodes, scales and writes off the main thread).
+     */
+    private fun cropOptions(pick: PickOptions) = CropImageOptions().apply {
         aspectRatioX = 1
         aspectRatioY = 1
         fixAspectRatio = true
         initialCropWindowPaddingRatio = 0f
         outputCompressFormat = Bitmap.CompressFormat.JPEG
         outputCompressQuality = 80
+        pick.maxSide?.let { side ->
+            outputRequestWidth = side.toInt()
+            outputRequestHeight = side.toInt()
+            outputRequestSizeOptions = CropImageView.RequestSizeOptions.RESIZE_INSIDE
+        }
     }
 
     private object Adapter : PhotosPlatform {
         private val main = Handler(Looper.getMainLooper())
 
-        override fun pick(source: Source) {
+        override fun pick(source: Source, options: PickOptions) {
+            pending = options
             main.post {
                 val started = when (source) {
                     Source.LIBRARY -> library.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -69,7 +86,7 @@ object TwinPhotos {
                     Source.CAMERA -> crop.launch(
                         CropImageContractOptions(
                             null,
-                            options().apply {
+                            cropOptions(options).apply {
                                 imageSourceIncludeCamera = true
                                 imageSourceIncludeGallery = false
                             },

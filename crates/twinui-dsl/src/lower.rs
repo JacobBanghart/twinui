@@ -2,7 +2,7 @@
 //! checker says what was written; kotlin.rs and swift.rs print what's here, so they can't come
 //! to different answers.
 
-use crate::check::{ActionRef, Arg, Binding, BoxAlign, ButtonStyle, Chosen, Color, Control, Edges, Element, Input, Modifiers, NativeArg, Num, Options, PLATFORM_ACCENT, ParamKind, Screen, Shape, ValueType, Symbol, Test, TextOptions, TextSource, TextStyle, slot_param, Picture, Stand};
+use crate::check::{ActionRef, Arg, Binding, BoxAlign, ButtonStyle, Chosen, Color, Control, Edges, Element, Input, Modifiers, NativeArg, Num, Options, PLATFORM_ACCENT, ParamKind, Screen, Shape, ValueType, Symbol, Run, Test, TextOptions, TextSource, TextStyle, slot_param, Picture, Stand};
 use crate::text::{comment, local, pascal};
 use syn::Ident;
 
@@ -247,12 +247,13 @@ impl Style {
 impl Style {
     /// What its modifiers weigh: see [`Node::weight`].
     fn weight(&self) -> usize {
-        let Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled, dimmed, opacity, action, label, padding } = self;
+        let Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled, dimmed, opacity, action, label, value, heading, checked, padding } = self;
         let sides = |edges: &Edges| if edges.sides().iter().any(Option::is_some) { 22 } else { 0 };
         let set = [frame.is_some(), width.is_some(), height.is_some(), min_width.is_some(), min_height.is_some(), id.is_some(), opacity.is_some(), enabled.is_some(), dimmed.is_some()].iter().filter(|&&b| b).count();
         let shaped = [shadow.is_some(), radius.is_some(), background.is_some(), progress.is_some(), edge.is_some()].iter().filter(|&&b| b).count();
         let tap = if action.is_some() { 64 } else { 0 } + if label.is_some() { 48 } else { 0 };
-        sides(margin) + sides(padding) + 16 * set + 26 * shaped + tap
+        let read = [value.is_some(), *heading, checked.is_some()].iter().filter(|&&b| b).count() * 32;
+        sides(margin) + sides(padding) + 16 * set + 26 * shaped + tap + read
     }
 }
 
@@ -333,15 +334,18 @@ pub struct Style {
     pub opacity: Option<Num>,
     pub action: Option<ActionRef>,
     pub label: Option<TextSource>,
+    pub value: Option<TextSource>,
+    pub heading: bool,
+    pub checked: Option<Test>,
     pub padding: Edges,
 }
 
 impl Style {
     /// Every field by name, so a new one doesn't compile until it's here.
     fn of(modifiers: &Modifiers) -> Style {
-        let Modifiers { id, margin, fill: _, hug: _, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, padding } = modifiers.clone();
+        let Modifiers { id, margin, fill: _, hug: _, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, value, heading, checked, padding } = modifiers.clone();
         let edge = border.and_then(|color| Edge::drawn(color, border_width, dashed));
-        Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled, dimmed, opacity, action, label, padding }
+        Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled, dimmed, opacity, action, label, value, heading, checked, padding }
     }
 
     /// The same without its padding: what goes around a scroll's content, or into a field's.
@@ -405,7 +409,8 @@ pub enum Kind {
     Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<Color>, max_width: Option<Num>, margin: Edges, dismiss_outside: bool, children: Vec<Node> },
     Progress { value: Ident, color: Color, track: Option<Color> },
     Flow { gap: Num, children: Vec<Node> },
-    Text { source: TextSource, style: TextStyle, ink: Ink, options: TextOptions },
+    /// `runs`: its words in runs of their own looks, `source` empty.
+    Text { source: TextSource, style: TextStyle, ink: Ink, options: TextOptions, runs: Vec<Run> },
     If { test: Test, then: Branch, otherwise: Branch },
     /// `item`, `index`: the row's locals (`_`: no index).
     For { field: Ident, item: String, index: String, reorder: Option<Ident>, children: Vec<Node> },
@@ -652,13 +657,20 @@ fn has_modal(e: &Element) -> bool {
         Element::List { header, .. } => header.iter().any(has_modal),
         Element::Use(used) => matches!(used.body.untagged(), Element::Modal { .. }) || used.slots.iter().flat_map(|(_, children)| children).any(has_modal),
         // The checker keeps a Modal out of rows, so it never needs a row's names here.
-        Element::For { .. } | Element::Slot(_) | Element::Progress { .. } | Element::Text { .. } | Element::Icon { .. } | Element::TextField { .. } | Element::Button { .. } | Element::Toggle { .. } | Element::Input(_) | Element::Canvas { .. } | Element::Native { .. } | Element::Spacer | Element::Gap(_) | Element::Divider { .. } | Element::Image { .. } | Element::Photo { .. } => false,
+        Element::For { .. } | Element::Slot(_) | Element::Progress { .. } | Element::Text { .. } | Element::Span(_) | Element::Icon { .. } | Element::TextField { .. } | Element::Button { .. } | Element::Toggle { .. } | Element::Input(_) | Element::Canvas { .. } | Element::Native { .. } | Element::Spacer | Element::Gap(_) | Element::Divider { .. } | Element::Image { .. } | Element::Photo { .. } => false,
     }
 }
 
 /// A field (not a getter) the view lists: its store copy is patched, not replaced.
 pub fn is_list_field(screen: &Screen, name: &str) -> bool {
     screen.fields.iter().any(|f| f.ty.is_list() && f.name == name)
+}
+
+/// The row locals a Text's runs read: whether a `for`'s index is.
+pub fn run_reads(runs: &[Run]) -> Vec<String> {
+    let mut reads = Reads::default();
+    reads.runs(runs);
+    reads.0
 }
 
 /// The row locals a piece of view reads: names of rows, whatever they're read for.
@@ -689,6 +701,30 @@ impl Reads {
         }
     }
 
+    /// What a Text's runs read; a `for`'s own row isn't read from outside it.
+    fn runs(&mut self, runs: &[Run]) {
+        for run in runs {
+            match run {
+                Run::Span { source, color, background, weight, .. } => {
+                    self.words(source);
+                    color.iter().chain(background).for_each(|c| self.chosen(c));
+                    weight.iter().for_each(|w| self.chosen(w));
+                }
+                Run::If { test, then, otherwise } => {
+                    self.test(test);
+                    self.runs(then);
+                    self.runs(otherwise);
+                }
+                Run::For { item, index, runs, .. } => {
+                    let mut inside = Reads::default();
+                    inside.runs(runs);
+                    let own = [Some(local(item)), index.as_ref().map(local)];
+                    self.0.extend(inside.0.into_iter().filter(|name| !own.contains(&Some(name.clone()))));
+                }
+            }
+        }
+    }
+
     fn test(&mut self, test: &Test) {
         if test.field.is_some() {
             self.item(&test.condition);
@@ -705,8 +741,9 @@ impl Reads {
 
     /// Every field by name, so a new one doesn't compile until it's thought about.
     fn style(&mut self, style: &Style) {
-        let Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled: _, dimmed: _, opacity, action, label, padding } = style;
-        id.iter().chain(label).for_each(|words| self.words(words));
+        let Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled: _, dimmed: _, opacity, action, label, value, heading: _, checked, padding } = style;
+        id.iter().chain(label).chain(value).for_each(|words| self.words(words));
+        checked.iter().for_each(|test| self.test(test));
         self.edges(margin);
         self.edges(padding);
         [frame, width, height, min_width, min_height, shadow, radius, opacity].into_iter().flatten().for_each(|n| self.chosen(n));
@@ -735,8 +772,9 @@ impl Reads {
                 self.chosen(color);
                 track.iter().for_each(|c| self.chosen(c));
             }
-            Kind::Text { source, ink, options, .. } => {
+            Kind::Text { source, ink, options, runs, .. } => {
                 self.words(source);
+                self.runs(runs);
                 if let Ink::Named(color) = ink {
                     self.chosen(color);
                 }
@@ -924,7 +962,10 @@ impl Lowering<'_> {
             },
             Element::Progress { value, color, track } => Kind::Progress { value: value.clone(), color: color.clone().unwrap_or(Chosen::Fixed(PLATFORM_ACCENT.into())), track: track.clone() },
             Element::Flow { gap, children } => Kind::Flow { gap: gap.clone(), children: self.nodes(children, Parent::Flow) },
-            Element::Text { source, style, color, options } => Kind::Text { source: source.clone(), style: style.clone(), ink: Ink::of(color.as_ref(), style), options: options.clone() },
+            Element::Text { source, style, color, options, runs } => {
+                Kind::Text { source: source.clone(), style: style.clone(), ink: Ink::of(color.as_ref(), style), options: options.clone(), runs: runs.clone() }
+            }
+            Element::Span(_) => unreachable!("a Span is a Text's run"),
             Element::If { test, then, otherwise } => {
                 let (not, condition) = (if test.negated { "!" } else { "" }, &test.condition);
                 let mut branch = |elements: &[Element], what: String| {

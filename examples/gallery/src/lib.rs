@@ -97,6 +97,11 @@ twinui::screen! {
         fn dismiss(&mut self) {
             self.open = false;
         }
+        fn check(&mut self, index: u32) {
+            if let Some(tile) = self.tiles.get_mut(index as usize) {
+                tile.done = !tile.done;
+            }
+        }
         fn remove(&mut self, index: u32) {
             if (index as usize) < self.tiles.len() {
                 self.tiles.remove(index as usize);
@@ -175,6 +180,21 @@ twinui::screen! {
             Text(nickname, style: caption, weight: bold, italic: true, strike: true)
             Text(count, style: label)
             Text(ratio, align: start)
+            // Runs: one paragraph, each Span with a look of its own, `for` and `if` around them.
+            Text(style: body, upper: true, id: "gallery-runs") {
+                Span("Runs: ")
+                Span(name, weight: bold, color: accent)
+                Span(" highlighted", background: card, weight: semibold)
+                Span(" medium", weight: medium)
+                Span(t("gallery:translated"), italic: true, weight: regular)
+                Span(" struck", strike: true)
+                for word, index in words {
+                    if index == 0 { Span(word, weight: bold) } else { Span(format!(", {word}")) }
+                }
+                for tile in tiles {
+                    if !tile.done { Span(tile.title) } else { Span(tile.title, strike: true, color: if tile.score > 5 { accent } else { muted }, weight: if on { bold } else { regular }) }
+                }
+            }
             Text(summary)
             if !scrolled { Caption(words: "Scroll for more", lines: 2) }
 
@@ -258,6 +278,12 @@ twinui::screen! {
                 Image(asset: "swatch.png", label: t("gallery:swatch"), shape: rounded)
                 Image(asset: "swatch.png", decorative: true, shape: circle)
             }
+            Row(gap: sm) {
+                Icon("lightbulb.fill", decorative: true)
+                Icon("tshirt.fill", decorative: true)
+                Icon("doc.text.fill", decorative: true)
+                Icon("bell.fill", decorative: true)
+            }
             Row {
                 Image(url: avatar, placeholder: "person.circle", failure: "exclamationmark.triangle.fill", label: "Avatar", size: 56, shape: circle, id: "gallery-url-image")
                 Image(url: avatar, placeholder: "swatch.png", label: t("gallery:avatar"), shape: rounded, background: card_border)
@@ -308,6 +334,7 @@ twinui::screen! {
                  padding_start: 3, padding_end: 4, min_width: 80, height: 40, background: card)
             Text("A tappable leaf", action: show, label: summary, enabled: on, dimmed: strict, padding: sm, border: accent)
             Text("Words of a label", label: "Grouped")
+            Column(heading: true, value: summary) { Text("A heading with a value") }
             Icon("star.fill", label: "Star", action: show, width: 48, height: 40, radius: 8, background: card, padding: 2,
                  margin_start: sm, id: "gallery-boxed-icon")
             Image(asset: "swatch.png", decorative: true, margin: 2, padding: 2, border: accent, action: show, id: "gallery-boxed-image")
@@ -409,6 +436,11 @@ twinui::screen! {
                         Text(format!("{}. {}", index + 1, tile.title), id: format!("gallery-tile-{index}"))
                         Text(t("gallery:row", title: tile.title))
                         Text("Done?", color: if tile.done { accent } else if tile.score > 5 { muted } else { accent })
+                    }
+                    // A checkbox row, its state worded by the app: its words are the row's.
+                    Row(action: check(index), checked: tile.done, value: tile.note, id: format!("gallery-check-{index}"), gap: sm) {
+                        Icon(if tile.done { "checkmark.circle.fill" } else { "info.circle" }, decorative: true)
+                        Text(tile.title)
                     }
                 }
             }
