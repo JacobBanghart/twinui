@@ -358,6 +358,33 @@ because a screen its opener fills in (`OtherModel::shared().update(…)` then `p
 itself in a new process; turn it on once the app's screens load what they show from their
 parameters. examples/navigation has all of it, and its flows prove it on both platforms.
 
+**A screen's own state, after the OS ends the app.** Mark the fields worth keeping `#[saved]`
+(what was typed, what was chosen), and they come back too, whether or not the navigation does:
+
+```rust
+twinui::screen! {
+    pub struct Compose {
+        #[saved]
+        draft: String,
+        #[saved]
+        due: Option<twinui::Date>,
+        sending: bool,          // a new process starts it over
+    }
+    …
+}
+```
+
+They're kept the same way and at the same times as the navigation, and given back before the
+first screen, after the app's `start`: a model that's there already (the start made it) takes
+them at once, any other as it's made. The first screen's `on_enter` runs after that: one that
+fills in a default should leave a saved field that's set alone. The process that kept them ignores them (an Android
+activity made again after a rotation): its state is current. A field's type is
+`twinui::saved::Saved`: text, numbers, `bool`, `Date`, `Time`, and `Option`s and `Vec`s of them;
+implement it for your own (an enum the screen chooses from). A value that no longer reads back
+(an update changed the field's type) leaves the field as the screen starts it, with a line in the
+log. A capability's answer that comes to the new process (a photo picked while the OS ended the
+app) has its own hook: twinui-photos' `on_pick_after_restart`, set in the app's `start`.
+
 What twinui doesn't have, you can write once per platform with `Native("Name", …)`: your own
 @Composable in `android/kotlin/` and SwiftUI View in `ios/` in the app crate, with the state
 staying in Rust; what the view needs can sit beside it, in the same file or another. The CLI says

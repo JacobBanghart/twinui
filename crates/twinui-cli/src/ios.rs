@@ -394,7 +394,8 @@ fn app_swift(project: &Project) -> String {
     if restore {
         start_args.push("saved: TwinNavigation.takeSaved()".into());
     }
-    let navigation = format!("TwinNavigation.shared.start({})", start_args.join(", "));
+    // The screens' `#[saved]` fields back first, over what the app's start made.
+    let navigation = format!("TwinSaved.restore(); TwinNavigation.shared.start({})", start_args.join(", "));
     let installs = installs
         + &app.start.as_ref().map_or(String::new(), |f| {
             let call = format!("{}()", twinui_dsl::text::camel(f));
@@ -417,14 +418,14 @@ fn app_swift(project: &Project) -> String {
         .iter()
         .map(|screen| format!("        case \"{0}\":\n            {0}Screen()\n", screen.name))
         .collect();
-    let (phase, save) = if restore {
-        (
-            "    /// For twinui.toml `restore-navigation`: the navigation waits in a file while the app is in\n    \
-             /// the background, for a launch after iOS ends it there.\n    @Environment(\\.scenePhase) private var scenePhase\n",
-            "\n            .onChange(of: scenePhase) { _, phase in navigation.scene(phase) }",
-        )
+    // The screens' `#[saved]` fields, and with `restore-navigation` the navigation, wait in a
+    // file while the app is in the background, for a launch after iOS ends it there.
+    let phase = "    /// The screens' `#[saved]` fields (and with twinui.toml `restore-navigation`, the navigation)\n    \
+                 /// wait in a file while the app is in the background, for a launch after iOS ends it there.\n    @Environment(\\.scenePhase) private var scenePhase\n";
+    let save = if restore {
+        "\n            .onChange(of: scenePhase) { _, phase in TwinSaved.scene(phase); navigation.scene(phase) }"
     } else {
-        ("", "")
+        "\n            .onChange(of: scenePhase) { _, phase in TwinSaved.scene(phase) }"
     };
     // The first frame's color: the theme's `background` (as Android's window), or the system's,
     // which is the generated launch screen's.
@@ -1002,16 +1003,18 @@ mod tests {
     }
 
     /// Tab screens' tabs are declared at the start, and `restore-navigation` reads what the app
-    /// left in the background then and writes it as the scene goes there; without it, neither.
+    /// left in the background then and writes it as the scene goes there; without it, only the
+    /// screens' `#[saved]` fields, given back before the navigation starts.
     #[test]
     fn the_start_knows_the_tabs_and_what_was_left() {
         let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
         let app = app_swift(&Project::load(&examples.join("navigation")).unwrap());
-        assert!(app.contains("TwinNavigation.shared.start(root: \"Main\", tabs: [\"Main\": [\"Inbox\", \"People\", \"Settings\"]], saved: TwinNavigation.takeSaved())\n"), "{app}");
-        assert!(app.contains(".onChange(of: scenePhase) { _, phase in navigation.scene(phase) }"), "{app}");
+        assert!(app.contains("TwinSaved.restore(); TwinNavigation.shared.start(root: \"Main\", tabs: [\"Main\": [\"Inbox\", \"People\", \"Settings\"]], saved: TwinNavigation.takeSaved())\n"), "{app}");
+        assert!(app.contains(".onChange(of: scenePhase) { _, phase in TwinSaved.scene(phase); navigation.scene(phase) }"), "{app}");
         assert!(app.contains("if let top = navigation.state.stack.last, navigation.tabs(top) != nil {"), "{app}");
         let notes = app_swift(&Project::load(&examples.join("notes")).unwrap());
-        assert!(notes.contains("TwinNavigation.shared.start(root: \"Notes\")\n") && !notes.contains("scenePhase"), "{notes}");
+        assert!(notes.contains("TwinSaved.restore(); TwinNavigation.shared.start(root: \"Notes\")\n"), "{notes}");
+        assert!(notes.contains(".onChange(of: scenePhase) { _, phase in TwinSaved.scene(phase) }") && !notes.contains("navigation.scene"), "{notes}");
     }
 
     /// The app's first frame is the background alone, in the theme's `background` or the
@@ -1110,7 +1113,7 @@ mod tests {
         let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
         let mut project = Project::load(&examples.join("notes")).unwrap();
         let app = app_swift(&project);
-        assert!(app.contains("TwinNotifications.install()\n        start()\n        TwinNavigation.shared.start(root: \"Notes\")\n    }"), "{app}");
+        assert!(app.contains("TwinNotifications.install()\n        start()\n        TwinSaved.restore(); TwinNavigation.shared.start(root: \"Notes\")\n    }"), "{app}");
         assert!(app.contains(".onOpenURL { platformOpened(url: $0.absoluteString) }"), "{app}");
         assert!(app.contains(".onAppear { DispatchQueue.main.async { started = true } }"), "{app}");
         assert!(!app.contains("TwinStart"), "{app}");
@@ -1119,7 +1122,7 @@ mod tests {
         let app = app_swift(&project);
         assert!(app.contains("TwinNotifications.install()\n        TwinStart.begin { start() }\n    }"), "{app}");
         assert!(app.contains(".onOpenURL { url in TwinStart.afterStart { platformOpened(url: url.absoluteString) } }"), "{app}");
-        assert!(app.contains(".onAppear { DispatchQueue.main.async {\n                    TwinStart.await()\n                    TwinNavigation.shared.start(root: \"Notes\")\n                    started = true\n                } }"), "{app}");
+        assert!(app.contains(".onAppear { DispatchQueue.main.async {\n                    TwinStart.await()\n                    TwinSaved.restore(); TwinNavigation.shared.start(root: \"Notes\")\n                    started = true\n                } }"), "{app}");
     }
 
     /// `twinui build ios --release` builds the Release configuration, not Debug.

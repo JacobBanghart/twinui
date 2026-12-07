@@ -21,8 +21,13 @@ pub fn start() {
 twinui::screen! {
     /// Every element but List (a List can't be inside a Scroll; Rows has it).
     pub struct Gallery {
+        /// `#[saved]`: what was typed and counted comes back after the OS ends the app in the
+        /// background (twinui::saved).
+        #[saved]
         name: String,
+        #[saved]
         nickname: Option<String>,
+        #[saved]
         count: i32,
         ratio: f64,
         on: bool,
@@ -66,8 +71,11 @@ twinui::screen! {
 
     impl Gallery {
         fn appeared(&mut self) {
-            if self.tiles.is_empty() {
+            // In a new process the #[saved] fields are back before this runs: keep them.
+            if self.name.is_empty() {
                 self.name = "Gallery".into();
+            }
+            if self.tiles.is_empty() {
                 self.symbol = "star.fill".into();
                 self.avatar = "https://avatars.githubusercontent.com/u/1?s=112".into();
                 self.tag = "gallery-bound-id".into();

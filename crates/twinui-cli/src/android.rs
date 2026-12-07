@@ -438,17 +438,28 @@ fn app_module(project: &Project, options: &Options, pins: &[crate::pins::Pins], 
     if app.restore_navigation {
         start_args.push("saved = saved".into());
     }
-    let start = format!("TwinNavigation.start({})", start_args.join(", "));
-    let (saved_field, saved_read, saved_write) = if app.restore_navigation {
-        (
-            "    /** The navigation the activity saved, when the OS ended the app in the background (twinui.toml `restore-navigation`). */\n    private var saved: String? = null\n\n",
-            "        saved = savedInstanceState?.getString(SAVED_NAVIGATION)\n",
-            "    override fun onSaveInstanceState(outState: Bundle) {\n        super.onSaveInstanceState(outState)\n        outState.putString(SAVED_NAVIGATION, uniffi.twinui.navigationSave())\n    }\n\n    \
-             private companion object {\n        const val SAVED_NAVIGATION = \"twinui.navigation\"\n    }\n\n",
-        )
-    } else {
-        ("", "", "")
-    };
+    // Screens' `#[saved]` fields (twinui::saved) back first, over what the app's start made.
+    let start = format!("savedFields?.let {{ uniffi.twinui.savedRestore(it) }}\n        TwinNavigation.start({})", start_args.join(", "));
+    // What the activity saved, when the OS ended the app in the background: the screens'
+    // `#[saved]` fields, and with `restore-navigation` the navigation.
+    let restore = app.restore_navigation;
+    let saved_field = format!(
+        "    /** What the activity saved, when the OS ended the app in the background: the screens' `#[saved]` fields{}. */\n    \
+         private var savedFields: String? = null\n{}\n",
+        if restore { ", and the navigation (twinui.toml `restore-navigation`)" } else { "" },
+        if restore { "    private var saved: String? = null\n" } else { "" },
+    );
+    let saved_read = format!(
+        "        savedFields = savedInstanceState?.getString(SAVED_FIELDS)\n{}",
+        if restore { "        saved = savedInstanceState?.getString(SAVED_NAVIGATION)\n" } else { "" },
+    );
+    let saved_write = format!(
+        "    override fun onSaveInstanceState(outState: Bundle) {{\n        super.onSaveInstanceState(outState)\n        \
+         outState.putString(SAVED_FIELDS, uniffi.twinui.savedState())\n{}    }}\n\n    \
+         private companion object {{\n        const val SAVED_FIELDS = \"twinui.saved\"\n{}    }}\n\n",
+        if restore { "        outState.putString(SAVED_NAVIGATION, uniffi.twinui.navigationSave())\n" } else { "" },
+        if restore { "        const val SAVED_NAVIGATION = \"twinui.navigation\"\n" } else { "" },
+    );
     let (navigation, attached) = if app.start.is_some() && app.start_in_background {
         (String::new(), format!(
             "    // The app's start runs off the main thread (twinui.toml `start-in-background`): the first\n    \
@@ -1130,18 +1141,20 @@ mod tests {
 
     /// The host shows entries through TwinRoute and Android's back is the navigation's; tab
     /// screens' tabs are declared at the start, and `restore-navigation` saves the navigation in
-    /// the activity's instance state and starts from it. Without it, the activity saves nothing.
+    /// the activity's instance state and starts from it. Without it, the activity saves only the
+    /// screens' `#[saved]` fields, which it gives back before the first screen.
     #[test]
     fn the_activity_starts_with_the_tabs_and_saves_the_navigation() {
         let read = generated("navigation");
         let activity = read("src/main/kotlin/dev/twinui/navigation/MainActivity.kt");
-        assert!(activity.contains("        saved = savedInstanceState?.getString(SAVED_NAVIGATION)\n        TwinNavigation.start(\"Main\", tabs = mapOf(\"Main\" to listOf(\"Inbox\", \"People\", \"Settings\")), saved = saved)\n"), "{activity}");
-        assert!(activity.contains("outState.putString(SAVED_NAVIGATION, uniffi.twinui.navigationSave())"), "{activity}");
+        assert!(activity.contains("        savedFields = savedInstanceState?.getString(SAVED_FIELDS)\n        saved = savedInstanceState?.getString(SAVED_NAVIGATION)\n        savedFields?.let { uniffi.twinui.savedRestore(it) }\n        TwinNavigation.start(\"Main\", tabs = mapOf(\"Main\" to listOf(\"Inbox\", \"People\", \"Settings\")), saved = saved)\n"), "{activity}");
+        assert!(activity.contains("outState.putString(SAVED_FIELDS, uniffi.twinui.savedState())\n        outState.putString(SAVED_NAVIGATION, uniffi.twinui.navigationSave())"), "{activity}");
         let host = read("src/main/kotlin/dev/twinui/navigation/TwinNavHost.kt");
         assert!(host.contains("BackHandler(enabled = navigation.back) { navigationSystemBack() }"), "{host}");
         assert!(host.contains("CompositionLocalProvider(LocalTwinEntry provides key)") && host.contains("\"Person\" -> PersonScreen(modifier)"), "{host}");
         let notes = generated_as("notes", "notes-activity", |_| {})("src/main/kotlin/dev/twinui/notes/MainActivity.kt");
-        assert!(!notes.contains("onSaveInstanceState") && notes.contains("TwinNavigation.start(\"Notes\")\n"), "{notes}");
+        assert!(notes.contains("outState.putString(SAVED_FIELDS, uniffi.twinui.savedState())\n    }") && !notes.contains("SAVED_NAVIGATION"), "{notes}");
+        assert!(notes.contains("savedFields?.let { uniffi.twinui.savedRestore(it) }\n        TwinNavigation.start(\"Notes\")\n"), "{notes}");
     }
 
     /// Nothing to set: an app with no icon has a splash too, Android's default icon, as in the
@@ -1184,15 +1197,15 @@ mod tests {
         let application = read("src/main/kotlin/dev/twinui/notes/TwinApplication.kt");
         assert!(application.contains("TwinNotifications.install(this)\n        uniffi.notes.start()\n    }"), "{application}");
         let activity = read("src/main/kotlin/dev/twinui/notes/MainActivity.kt");
-        assert!(activity.contains("super.onCreate(savedInstanceState)\n        TwinNavigation.start(\"Notes\")\n        setContent {"), "{activity}");
+        assert!(activity.contains("super.onCreate(savedInstanceState)\n        savedFields = savedInstanceState?.getString(SAVED_FIELDS)\n        savedFields?.let { uniffi.twinui.savedRestore(it) }\n        TwinNavigation.start(\"Notes\")\n        setContent {"), "{activity}");
         assert!(!activity.contains("TwinStart") && !activity.contains("onAttachedToWindow"), "{activity}");
 
         let read = generated_as("notes", "notes-background", |p| p.config.app.start_in_background = true);
         let application = read("src/main/kotlin/dev/twinui/notes/TwinApplication.kt");
         assert!(application.contains("TwinNotifications.install(this)\n        dev.twinui.runtime.TwinStart.begin { uniffi.notes.start() }\n    }"), "{application}");
         let activity = read("src/main/kotlin/dev/twinui/notes/MainActivity.kt");
-        assert!(activity.contains("super.onCreate(savedInstanceState)\n        setContent {"), "{activity}");
-        assert!(activity.contains("override fun onAttachedToWindow() {\n        super.onAttachedToWindow()\n        dev.twinui.runtime.TwinStart.await()\n        TwinNavigation.start(\"Notes\")\n    }"), "{activity}");
+        assert!(activity.contains("super.onCreate(savedInstanceState)\n        savedFields = savedInstanceState?.getString(SAVED_FIELDS)\n        setContent {"), "{activity}");
+        assert!(activity.contains("override fun onAttachedToWindow() {\n        super.onAttachedToWindow()\n        dev.twinui.runtime.TwinStart.await()\n        savedFields?.let { uniffi.twinui.savedRestore(it) }\n        TwinNavigation.start(\"Notes\")\n    }"), "{activity}");
     }
 
     /// Image(url:) brings its loader and Coil into the app that has one, and only that app.
