@@ -8,6 +8,8 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-07
+
 ### Breaking
 
 - twinui.toml `min-sdk` below 24 is an error (it was accepted, and nothing below 26 was tested).
