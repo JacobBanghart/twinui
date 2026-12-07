@@ -8,6 +8,12 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
 
 ## [Unreleased]
 
+### Changed
+
+- **twinui-links:** `dial` keeps `,` (a pause) and `;` (wait), RFC 3966's dialer extensions, so
+  an extension after the number (`"+15550100100,,123"`) reaches the dialer. They used to be
+  dropped with the punctuation.
+
 ## [0.2.0] - 2026-12-07
 
 Everything since main (b9b24ba, the untagged 0.1.0): the port of a production app from Kotlin
