@@ -210,6 +210,12 @@ private fun ColumnScope.VoicePart1(store: VoiceStore) {
                 Text("Record 2 s")
             }
         }
+        TextButton(
+            onClick = { store.model.listen() },
+            modifier = Modifier.testTag("voice-listen"),
+        ) {
+            Text("Listen in the background")
+        }
         Text(
             text = store.mic,
             style = MaterialTheme.typography.bodyLarge,

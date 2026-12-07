@@ -109,6 +109,15 @@ private struct VoicePart1: View {
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("voice-record")
             }
+            Button {
+                store.model.listen()
+            } label: {
+                Text("Listen in the background")
+                    .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                    .frame(minWidth: 58, minHeight: 40)
+            }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("voice-listen")
             Text(store.mic)
                 .accessibilityIdentifier("voice-mic")
             Button("Transcribe phrase.wav") {
