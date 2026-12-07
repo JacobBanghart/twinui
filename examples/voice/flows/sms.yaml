@@ -1,0 +1,26 @@
+# twinui-sms on the emulator: SEND_SMS through the system's prompt, then a text to the emulator's
+# own number (+1 555 123 4567, the emulator SIM's), reported Sent and then Delivered. the run reads the messages provider: the text is in Sent (Android wrote it there for an app that isn't
+# the default SMS app) and was received into the inbox.
+appId: dev.twinui.voice
+---
+- launchApp
+- tapOn:
+    id: voice-allow-sms
+- runFlow:
+    when:
+      visible: Allow
+    commands:
+      - tapOn: Allow
+- extendedWaitUntil:
+    visible:
+      id: voice-sms
+      text: 'Permission: Granted'
+    timeout: 10000
+- tapOn:
+    id: voice-send-sms
+- extendedWaitUntil:
+    visible:
+      id: voice-sms
+      text: Delivered
+    timeout: 60000
+- takeScreenshot: sms

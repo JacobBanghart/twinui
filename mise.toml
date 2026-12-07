@@ -7,3 +7,5 @@ rust = { version = "1.99.0", components = "rust-analyzer,rust-src", targets = "a
 java = "temurin-17.0.20+101"
 android-sdk = "23.0"
 "cargo:cargo-ndk" = "4.1.2"
+# whisper.cpp's build (twinui-whisper, through whisper-rs-sys).
+cmake = "3.31.12"

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stand-ins: the app's twinui.toml [accessibility] values replace them (android-resources). -->
+<resources>
+    <string name="twinui_accessibility_packages" translatable="false"></string>
+    <string name="twinui_accessibility_description"></string>
+    <bool name="twinui_accessibility_tool">false</bool>
+    <!-- The XML's package filter: `packages`, unless `dynamic = true` makes it @null (none). -->
+    <string name="twinui_accessibility_filter" translatable="false">@string/twinui_accessibility_packages</string>
+    <bool name="twinui_accessibility_dynamic">false</bool>
+    <!-- canTakeScreenshot: `screenshots = true` turns it on. -->
+    <bool name="twinui_accessibility_screenshots">false</bool>
+</resources>

@@ -1,0 +1,21 @@
+[package]
+name = "twinui-assistant"
+description = "Be the phone's digital assistant from Rust: the assist gesture opens a status card over the screen"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+log = "0.4"
+# twinui::task::on_main: session events reach the app on the UI thread.
+twinui.workspace = true
+uniffi.workspace = true
+
+[package.metadata.twinui]
+name = "assistant"
+android-namespace = "dev.twinui.assistant"
+android-install = "dev.twinui.assistant.TwinAssistant.install"
+# The card's text until the app sets one (twinui.toml [assistant] status), say "Listening…".
+android-resources = { "string/twinui_assistant_status" = "status" }
+# Android only: on iOS an app can't be the assistant. With no platform installed every call
+# answers false or Unavailable.

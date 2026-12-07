@@ -22,6 +22,13 @@ impl ContactsPlatform for Phone {
     fn pick(&self) {
         *self.contact_pickers.lock().unwrap() += 1;
     }
+    fn permission(&self) -> twinui_contacts::ContactsPermission {
+        twinui_contacts::ContactsPermission::Granted
+    }
+    fn request_permission(&self) {}
+    fn find(&self, id: u64, _name: String) {
+        twinui_contacts::contacts_found(id, Vec::new(), None);
+    }
 }
 
 impl PhotosPlatform for Phone {

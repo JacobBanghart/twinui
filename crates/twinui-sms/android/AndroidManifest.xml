@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- SmsManager.sendMultipartTextMessage. Dangerous: asked by request_permission. -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- Not every phone has a radio: the app still installs on a tablet, and send answers Unavailable. -->
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <application>
+        <!-- Each part's sent and delivered reports (explicit PendingIntents from this app only). -->
+        <receiver android:name="dev.twinui.sms.SmsStatusReceiver" android:exported="false" />
+    </application>
+</manifest>

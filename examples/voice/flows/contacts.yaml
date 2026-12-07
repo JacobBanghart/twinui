@@ -1,0 +1,25 @@
+# twinui-contacts' lookup by name on the emulator: the permission through the system's prompt, then
+# "ada" finds Ada Lovelace, whom examples/capabilities/flows/seed added, with her number.
+appId: dev.twinui.voice
+---
+- launchApp
+- tapOn:
+    id: voice-allow-contacts
+- runFlow:
+    when:
+      visible: Allow
+    commands:
+      - tapOn: Allow
+- extendedWaitUntil:
+    visible:
+      id: voice-contacts
+      text: 'Permission: Granted'
+    timeout: 10000
+- tapOn:
+    id: voice-find-ada
+- extendedWaitUntil:
+    visible:
+      id: voice-contacts
+      text: 'Ada Lovelace: \+?1?[ -]?\(?555\)?[ -]?010[ -]?0100 \(mobile\)'
+    timeout: 10000
+- takeScreenshot: contacts

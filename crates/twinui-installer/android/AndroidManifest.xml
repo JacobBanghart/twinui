@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- PackageInstaller sessions; the person also allows "Install unknown apps" for the app once. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Android 12+: updates of apps this app installed (and of itself) without a confirmation
+         (setRequireUserAction(USER_ACTION_NOT_REQUIRED)). Normal: granted at install. -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <application>
+        <!-- A session's status (explicit PendingIntent from this app only). -->
+        <receiver android:name="dev.twinui.installer.InstallReceiver" android:exported="false" />
+    </application>
+</manifest>

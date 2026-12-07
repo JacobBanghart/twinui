@@ -45,4 +45,50 @@ final class TwinContacts: NSObject, ContactsPlatform, CNContactPickerDelegate, U
     func contactPickerDidCancel(_ picker: CNContactPickerViewController) {
         contactsPicked(pick: .cancelled)
     }
+
+    // Lookup by name: CNContactStore, which needs the contacts permission (the picker doesn't).
+
+    private let store = CNContactStore()
+    private let lookups = DispatchQueue(label: "twinui-contacts")
+
+    func permission() -> ContactsPermission {
+        switch CNContactStore.authorizationStatus(for: .contacts) {
+        case .authorized: return .granted
+        case .notDetermined: return .undetermined
+        default:
+            // .limited (iOS 18) lets the app read the people the person shared with it.
+            if #available(iOS 18.0, *), CNContactStore.authorizationStatus(for: .contacts) == .limited { return .granted }
+            return .denied
+        }
+    }
+
+    func requestPermission() {
+        store.requestAccess(for: .contacts) { [weak self] _, _ in
+            contactsPermissionAnswered(permission: self?.permission() ?? .denied)
+        }
+    }
+
+    func find(id: UInt64, name: String) {
+        lookups.async { [store] in
+            let keys = [
+                CNContactFormatter.descriptorForRequiredKeys(for: .fullName),
+                CNContactPhoneNumbersKey as CNKeyDescriptor,
+            ]
+            do {
+                let people = try store.unifiedContacts(matching: CNContact.predicateForContacts(matchingName: name), keysToFetch: keys)
+                let found = people.map { person in
+                    ContactMatch(
+                        name: (CNContactFormatter.string(from: person, style: .fullName) ?? "").trimmingCharacters(in: .whitespaces),
+                        phones: person.phoneNumbers.map { phone in
+                            let label = phone.label.map { CNLabeledValue<CNPhoneNumber>.localizedString(forLabel: $0) } ?? "other"
+                            return ContactPhone(number: phone.value.stringValue, label: label.lowercased())
+                        }
+                    )
+                }
+                contactsFound(id: id, matches: found, error: nil)
+            } catch {
+                contactsFound(id: id, matches: [], error: .failed(message: error.localizedDescription))
+            }
+        }
+    }
 }

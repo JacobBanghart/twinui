@@ -178,11 +178,26 @@ pub struct CapabilityMeta {
     pub android_namespace: Option<String>,
     #[serde(default)]
     pub android_compose: bool,
+    /// Its native code links the NDK's shared C++ runtime (whisper.cpp, built by CMake): the
+    /// app ships `libc++_shared.so` beside its library.
+    #[serde(default)]
+    pub android_cxx_shared: bool,
     /// Called with the Application at startup.
     pub android_install: Option<String>,
     /// Manifest placeholder → key in the capability's twinui.toml section.
     #[serde(default)]
     pub android_placeholders: BTreeMap<String, String>,
+    /// App resource (`string/<name>` or `bool/<name>`) → key in the capability's twinui.toml
+    /// section, for XML a manifest placeholder can't reach (an accessibility service's
+    /// `res/xml`). The app's value overrides the capability module's resource of that name.
+    #[serde(default)]
+    pub android_resources: BTreeMap<String, String>,
+    /// Optional `true`/`false` key in the capability's twinui.toml section → app resources
+    /// (`string/<name>`, `bool/<name>`) written with these raw values when it's true (`@null`,
+    /// `true`): a switch the capability's `res/xml` or adapter reads. Absent or false writes
+    /// nothing, and the module's own resources stay.
+    #[serde(default)]
+    pub android_resources_if: BTreeMap<String, BTreeMap<String, String>>,
     #[serde(default)]
     pub android_dependencies: Vec<String>,
     /// Maven repositories (URLs) its dependencies come from, besides Google's and Maven Central.
@@ -458,6 +473,26 @@ impl Project {
     pub fn setting(&self, capability: &Capability, key: &str, why: &str) -> Result<String, String> {
         let words = self.setting_words(capability, key, why)?;
         self.words(&words, None).map_err(|e| format!("twinui.toml [{}] {key}: {e}", capability.meta.name))
+    }
+
+    /// A `true`/`false` from a capability's section of twinui.toml, required.
+    pub fn setting_bool(&self, capability: &Capability, key: &str, why: &str) -> Result<bool, String> {
+        self.config
+            .sections
+            .get(&capability.meta.name)
+            .and_then(|section| section.get(key))
+            .and_then(|value| value.as_bool())
+            .ok_or_else(|| format!("{} needs `{key} = true` or `false` under [{}] in twinui.toml: {why}", capability.package, capability.meta.name))
+    }
+
+    /// A `true`/`false` from a capability's section of twinui.toml, optional (absent is false).
+    pub fn setting_switch(&self, capability: &Capability, key: &str, why: &str) -> Result<bool, String> {
+        match self.config.sections.get(&capability.meta.name).and_then(|section| section.get(key)) {
+            None => Ok(false),
+            Some(value) => value.as_bool().ok_or_else(|| {
+                format!("{}: `{key}` under [{}] in twinui.toml must be `true` or `false`: {why}", capability.package, capability.meta.name)
+            }),
+        }
     }
 
     /// A value from a capability's section of twinui.toml, required: words, or `{ t = "ns:key" }`.

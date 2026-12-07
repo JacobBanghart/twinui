@@ -1,0 +1,32 @@
+# twinui-microphone's open microphone, the in-app half (flows/background-mic runs it with the
+# checks only adb can make): the foreground service of type microphone starts after the
+# notification prompt, and the open-mic recording begins.
+appId: dev.twinui.voice
+---
+- launchApp
+- runFlow:
+    when:
+      notVisible:
+        id: voice-mic
+        text: 'Permission: Granted'
+    commands:
+      - tapOn:
+          id: voice-allow-mic
+      - runFlow:
+          when:
+            visible: While using the app
+          commands:
+            - tapOn: While using the app
+- tapOn:
+    id: voice-listen
+- runFlow:
+    when:
+      visible: Allow
+    commands:
+      - tapOn: Allow
+- extendedWaitUntil:
+    visible:
+      id: voice-mic
+      text: 'Listening: Started'
+    timeout: 10000
+- takeScreenshot: listen-started
