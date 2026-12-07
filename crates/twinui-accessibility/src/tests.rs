@@ -385,7 +385,9 @@ fn a_screenshot_comes_back_from_the_adapter_and_is_paced() {
     assert_eq!(screenshot(4, 1600, jpeg, wait), Err(A11yError::Gone));
     let times = fake.shot_times.lock().unwrap().clone();
     assert_eq!(times.len(), 2, "the call while off never reached the platform");
-    assert!(times[1] - times[0] >= SCREENSHOT_INTERVAL, "Android's 333 ms between screenshots: {:?}", times[1] - times[0]);
+    // Android's own 333 ms, at the platform: SCREENSHOT_INTERVAL's clock starts a little before
+    // the platform is called, by more for the first call than the second on a busy machine.
+    assert!(times[1] - times[0] >= Duration::from_millis(333), "Android's 333 ms between screenshots: {:?}", times[1] - times[0]);
 }
 
 #[test]
@@ -398,7 +400,7 @@ fn too_soon_is_tried_once_more_and_secure_windows_are_refused() {
     *fake.shots.lock().unwrap() = vec![A11yShot::TooSoon, shot(3)];
     assert_eq!(screenshot(3, 1600, png, wait).map(|s| s.window_id), Ok(3));
     let times = fake.shot_times.lock().unwrap().clone();
-    assert!(times[1] - times[0] >= SCREENSHOT_INTERVAL, "the retry waits out the interval");
+    assert!(times[1] - times[0] >= Duration::from_millis(333), "the retry waits out Android's interval");
     *fake.shots.lock().unwrap() = vec![A11yShot::TooSoon, A11yShot::TooSoon];
     assert!(matches!(screenshot(3, 1600, png, wait), Err(A11yError::Failed { .. })), "only one retry");
     *fake.shots.lock().unwrap() = vec![A11yShot::Error { error: A11yError::SecureWindow }];
