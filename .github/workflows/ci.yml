@@ -18,9 +18,12 @@
 #
 # Apps on twinui are built in their own repositories' CI, on a twinui release or commit each pins.
 #
-# Where it runs: GitHub-hosted Ubuntu runners (free for a public repository), each a fresh VM, so
-# GitHub's caches hold cargo's and mise's downloads between runs. No self-hosted runner: on a public
-# repository a fork's pull request runs its own workflow, so one would be anybody's machine.
+# Where it runs: a push to main or a v* tag, or a manual run, by the owner builds on the owner's
+# self-hosted pool: a fresh pod per job, with mise's tools, cargo's registry and the build caches
+# kept warm on the runner side, and a pool that refuses any other job (on a public repository a
+# fork's pull request runs its own workflow, so it must never reach that machine). Pull requests and
+# the monthly run use GitHub-hosted Ubuntu runners (free for a public repository), each a fresh VM,
+# so GitHub's caches hold cargo's and mise's downloads between runs.
 #
 # Docs-only pushes don't run it; a newer push to a PR cancels the older run; android doesn't start
 # when rust fails.
@@ -30,6 +33,8 @@ name: ci
 on:
   push:
     branches: [main]
+    # A release tag (scripts/release) runs it too; paths don't filter tag pushes.
+    tags: ["v*"]
     paths-ignore: ["**.md", "docs/**"]
   pull_request:
     paths-ignore: ["**.md", "docs/**"]
@@ -51,18 +56,26 @@ env:
 
 jobs:
   rust:
-    runs-on: ubuntu-latest
+    # Trusted runs on the self-hosted pool, the rest on GitHub-hosted (see the top of this file).
+    runs-on: &runner ${{ github.repository == 'JacobBanghart/twinui' && github.triggering_actor == 'JacobBanghart' && (github.event_name == 'workflow_dispatch' || github.event_name == 'release' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))) && fromJSON('["self-hosted","linux","trusted"]') || 'ubuntu-latest' }}
     timeout-minutes: 90
     steps:
       # Room for target/ and docker's swift image: the image's preinstalled SDKs we don't use.
       - name: Free disk space
+        if: runner.environment == 'github-hosted'
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost "$AGENT_TOOLSDIRECTORY"
       # Tags, for scripts/semver-check's baseline.
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - uses: jdx/mise-action@v2
         env: { MISE_DISABLE_TOOLS: "android-sdk,java,cargo:cargo-ndk" }
+        with:
+          # GitHub's cache only on GitHub-hosted: the self-hosted pool keeps mise's tools itself.
+          cache: ${{ runner.environment == 'github-hosted' }}
+      # GitHub-hosted only: the self-hosted pool keeps cargo's registry and has sccache, and this
+      # action's cleanup would prune the shared registry.
       - uses: Swatinem/rust-cache@v2
+        if: runner.environment == 'github-hosted'
         with: { key: rust }
       - run: scripts/verify rust editor swift
       - uses: taiki-e/install-action@v2
@@ -73,14 +86,19 @@ jobs:
 
   android:
     needs: rust
-    runs-on: ubuntu-latest
+    runs-on: *runner
     timeout-minutes: 90
     steps:
       - name: Free disk space
+        if: runner.environment == 'github-hosted'
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost "$AGENT_TOOLSDIRECTORY"
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
+        with:
+          # GitHub's cache only on GitHub-hosted: the self-hosted pool keeps mise's tools itself.
+          cache: ${{ runner.environment == 'github-hosted' }}
       - uses: Swatinem/rust-cache@v2
+        if: runner.environment == 'github-hosted'
         with: { key: android }
       - name: Android SDK packages (licenses, the NDK cargo-ndk uses, the compile SDK)
         run: |
