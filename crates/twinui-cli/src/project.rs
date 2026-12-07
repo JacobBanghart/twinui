@@ -93,6 +93,8 @@ pub struct AppConfig {
     /// URL schemes the app opens (`myapp://…`); each link reaches `twinui::platform::on_link`.
     #[serde(default)]
     pub links: Vec<String>,
+    /// Android's minimum API level: 26 by default, 24 at the lowest. Below 26 the build adds
+    /// java.time (core library desugaring) and a square launcher icon.
     #[serde(default = "default_min_sdk")]
     pub min_sdk: u32,
     /// Lets the phone back up the app's data (Android's Auto Backup and transfer to a new phone,
@@ -139,6 +141,12 @@ fn check_id(id: &str) -> Result<(), String> {
 
 fn default_icon_background() -> String {
     "#FFFFFF".into()
+}
+
+/// twinui's runtime and adapters run on API 24 and up.
+fn check_min_sdk(min_sdk: u32) -> Result<(), String> {
+    let lowest = crate::android::LOWEST_MIN_SDK;
+    if min_sdk < lowest { Err(format!("min-sdk = {min_sdk}, and twinui runs on API {lowest} and up: raise it")) } else { Ok(()) }
 }
 
 fn default_min_sdk() -> u32 {
@@ -319,6 +327,7 @@ impl Project {
             .map_err(|e| format!("{}: {e} (an app needs a twinui.toml next to its Cargo.toml)", config_path.display()))?;
         let config: Config = toml::from_str(&config_text).map_err(|e| format!("{}: {e}", config_path.display()))?;
         check_id(&config.app.id)?;
+        check_min_sdk(config.app.min_sdk).map_err(|e| format!("{}: {e}", config_path.display()))?;
         if config.app.start_in_background && config.app.start.is_none() {
             return Err(format!("{}: start-in-background = true, but there's no start to run", config_path.display()));
         }
@@ -899,6 +908,13 @@ mod tests {
         for bad in ["/home/me/project", "../../etc", "com/example/app", "com..app", ".com.example", "com.example.", "app", "", "com.1app", "com.example.my-app", "com.exa mple"] {
             assert!(check_id(bad).unwrap_err().contains("com.example.app"), "{bad}");
         }
+    }
+
+    #[test]
+    fn min_sdk_is_24_at_the_lowest() {
+        assert_eq!(check_min_sdk(24), Ok(()));
+        assert_eq!(check_min_sdk(default_min_sdk()), Ok(()));
+        assert_eq!(check_min_sdk(23), Err("min-sdk = 23, and twinui runs on API 24 and up: raise it".into()));
     }
 
     #[test]
