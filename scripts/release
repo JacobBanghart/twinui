@@ -45,7 +45,7 @@ if grep -q '^### Breaking' <<<"$unreleased" && [ "$breaking_bump" = no ]; then
 fi
 # scripts/verify's semver stage compares the Rust API with the last release. The first release has
 # no tag before it, and semver-check would skip: SEMVER_BASE names the commit instead (0.2.0:
-# 434bd08, main's untagged 0.1.0). Checked here, not after the half hour verify takes.
+# b9b24ba, main's untagged 0.1.0). Checked here, not after the half hour verify takes.
 export SEMVER_BASE="${SEMVER_BASE:-$previous}"
 if [ -z "${SKIP_VERIFY:-}" ]; then
   [ -n "$SEMVER_BASE" ] || die "no release tag before $tag to check the Rust API against: SEMVER_BASE=<commit> scripts/release $version"
