@@ -14,5 +14,7 @@ start = "start"
 icon-background = "#2E1F55"
 
 [notifications]
+# The status bar's icon for Notes' alerts and its focus countdown, in place of twinui's bell.
+small-icon = "assets/notification.xml"
 # Android shows this to reviewers for the ongoing notification's foreground service.
 ongoing-reason = "Notes keeps the minutes left in a focus block in one notification, so they show outside the app. The user starts a block with the slider on the Notes screen; the notification goes away when the block is over or they end it early."

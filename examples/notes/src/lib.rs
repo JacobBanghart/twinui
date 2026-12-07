@@ -16,7 +16,16 @@ pub fn start() {
             NotesModel::shared().update(|notes| notes.status = "Opened from the reminder".into());
         }
     });
+    // A reminder an earlier Notes posted itself, before it was on twinui: its intent carried
+    // `open_note` (Android), or it's any notification that isn't twinui's (iOS).
+    twinui_notifications::on_legacy_opened(&[LEGACY_EXTRA], |tap| {
+        let from = tap.identifier.or(tap.extras.get(LEGACY_EXTRA).map(|v| format!("{LEGACY_EXTRA}={v}"))).unwrap_or_default();
+        NotesModel::shared().update(|notes| notes.status = format!("Opened from an older reminder ({from})"));
+    });
 }
+
+/// What the earlier Notes' reminders opened it with.
+pub const LEGACY_EXTRA: &str = "open_note";
 
 twinui::screen! {
     /// Notes you type, and a GPU canvas where each one orbits.
@@ -110,6 +119,13 @@ twinui::screen! {
             twinui_notifications::open_exact_alarm_settings();
         }
 
+        /// The system's page for Notes' notifications, where they're turned back on.
+        fn notification_settings(&mut self) {
+            if !twinui_notifications::open_settings() {
+                self.status = "No notification settings on this phone".into();
+            }
+        }
+
         /// A notification in 10 seconds with the newest note, also with the app closed.
         fn remind(&mut self) {
             twinui_notifications::request_permission(|_| {});
@@ -197,6 +213,7 @@ twinui::screen! {
                     Button("Stop", action: stop_focus, style: plain)
                     Button("Call", action: call, style: plain)
                 }
+                Button("Notification settings", action: notification_settings, style: plain, id: "notes-notification-settings")
                 Row(gap: 8) {
                     Text(status_line, style: caption, upper: true, id: "notes-status", fill: true)
                     Button("Clear", action: clear, style: destructive, id: "notes-clear")

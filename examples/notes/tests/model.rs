@@ -114,7 +114,7 @@ mod capabilities {
 
     use notes::NotesModel;
     use twinui_links::LinksPlatform;
-    use twinui_notifications::{Alert, Channel, NotificationsPlatform, Ongoing};
+    use twinui_notifications::{Alert, Channel, LegacyIds, LegacyTap, NotificationsPlatform, Ongoing};
 
     #[derive(Default)]
     struct Phone {
@@ -124,6 +124,8 @@ mod capabilities {
         opened: Mutex<Vec<String>>,
         exact: Mutex<Option<bool>>,
         exact_pages: Mutex<u32>,
+        settings_pages: Mutex<u32>,
+        watched: Mutex<Vec<String>>,
     }
 
     impl NotificationsPlatform for Phone {
@@ -152,6 +154,15 @@ mod capabilities {
         }
         fn hide_ongoing(&self) {
             *self.ongoing.lock().unwrap() = None;
+        }
+        fn open_settings(&self) -> bool {
+            *self.settings_pages.lock().unwrap() += 1;
+            true
+        }
+        fn cancel_legacy(&self, _: LegacyIds) {}
+        fn delete_channel(&self, _: String) {}
+        fn watch_extras(&self, names: Vec<String>) {
+            *self.watched.lock().unwrap() = names;
         }
     }
 
@@ -244,6 +255,25 @@ mod capabilities {
         twinui_notifications::notification_opened(2);
         twinui::task::settle();
         assert_ne!(model.status_line(), "Opened from the reminder");
+    }
+
+    /// The settings button opens the system's page; a tap on a reminder an earlier Notes posted
+    /// (its intent's `open_note`) reaches the status line too, with what it carried.
+    #[test]
+    fn notification_settings_and_an_older_reminder() {
+        let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let phone = Arc::new(Phone::default());
+        twinui_notifications::install_notifications_platform(phone.clone());
+        notes::start();
+        assert_eq!(*phone.watched.lock().unwrap(), [notes::LEGACY_EXTRA], "the adapter watches for the extra");
+        let model = NotesModel::shared();
+        model.notification_settings();
+        assert_eq!(*phone.settings_pages.lock().unwrap(), 1);
+
+        let extras = [(notes::LEGACY_EXTRA.to_string(), "true".to_string())].into_iter().collect();
+        twinui_notifications::notification_legacy_opened(LegacyTap { identifier: None, extras });
+        twinui::task::settle();
+        assert_eq!(model.status_line(), "Opened from an older reminder (open_note=true)");
     }
 }
 

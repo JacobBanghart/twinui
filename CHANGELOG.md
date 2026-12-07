@@ -12,12 +12,25 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
 
 - **twinui-posthog:** `PostHogPlatform` gains `flush` and `reset` (UniFFI's foreign traits can't
   have default methods): a test fake implements them.
+- **twinui-notifications:** `NotificationsPlatform` gains `open_settings`, `cancel_legacy`,
+  `delete_channel` and `watch_extras`: a test fake implements them.
 
 ### Added
 
 - **twinui-posthog:** `flush()` sends the queued events now (an event that must arrive though a
   crash may follow), and `reset()` forgets the identity, the anonymous id and stored properties
   (an account deleted).
+- **twinui-notifications:** `open_settings()` opens the app's notification settings (Android's
+  page for the app's notifications, iOS's Settings › Notifications › the app).
+- **twinui-notifications:** for an app that replaces one which scheduled its own notifications:
+  `cancel_legacy(LegacyIds { android, ios })` cancels pending and takes down delivered ones by the
+  platform's ids (Android notification ids, iOS request identifiers), `delete_channel(id)` deletes
+  an Android channel, and `on_legacy_opened(&["extra"], |tap| …)` hears a tap on one of them: on
+  Android an intent the app is opened with that carries a named extra, on iOS any tapped
+  notification twinui didn't post (`LegacyTap { identifier, extras }`).
+- **twinui-notifications:** `[notifications] small-icon` in twinui.toml: the app's status-bar
+  icon on Android (a vector drawable, PNG or WebP) in place of twinui's bell. Capabilities take
+  such a file through `android-drawables` in `[package.metadata.twinui]`.
 
 ### Changed
 

@@ -129,6 +129,24 @@ enum TwinNotifications {
 
         func hideOngoing() {}
 
+        /// The app's page in Settings › Notifications (iOS 16 and up).
+        func openSettings() -> Bool {
+            guard let page = URL(string: UIApplication.openNotificationSettingsURLString) else { return false }
+            DispatchQueue.main.async { UIApplication.shared.open(page) }
+            return true
+        }
+
+        func cancelLegacy(ids: LegacyIds) {
+            center.removePendingNotificationRequests(withIdentifiers: ids.ios)
+            center.removeDeliveredNotifications(withIdentifiers: ids.ios)
+        }
+
+        /// iOS has no channels.
+        func deleteChannel(id _: String) {}
+
+        /// iOS knows which notification was tapped: Rust keeps the named keys of each one's userInfo.
+        func watchExtras(names _: [String]) {}
+
         // The completion handlers, not the `async` forms: this class isn't on the main actor, so
         // an `async` one returns on another thread, and UIKit finishes a tapped notification's
         // response there: "Call must be made on main thread", and the app is gone. The center
@@ -142,12 +160,30 @@ enum TwinNotifications {
 
         func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                     withCompletionHandler completionHandler: @escaping () -> Void) {
-            if let id = response.notification.request.content.userInfo[Self.idKey] as? NSNumber {
+            let request = response.notification.request
+            if let id = request.content.userInfo[Self.idKey] as? NSNumber {
                 // After the app's start, which registers what a tap opens.
                 let id = id.uint32Value
                 MainActor.assumeIsolated { TwinStart.afterStart { notificationOpened(id: id) } }
+            } else {
+                // One twinui didn't post: an earlier version of the app's (on_legacy_opened).
+                var extras: [String: String] = [:]
+                for case let (key as String, value) in request.content.userInfo {
+                    extras[key] = Self.text(value)
+                }
+                let tap = LegacyTap(identifier: request.identifier, extras: extras)
+                MainActor.assumeIsolated { TwinStart.afterStart { notificationLegacyOpened(tap: tap) } }
             }
             completionHandler()
+        }
+
+        /// A userInfo value as Android writes an extra: `true`, `42`, the string itself.
+        private static func text(_ value: Any) -> String {
+            if let number = value as? NSNumber {
+                if CFGetTypeID(number) == CFBooleanGetTypeID() { return number.boolValue ? "true" : "false" }
+                return number.stringValue
+            }
+            return "\(value)"
         }
 
         private static let prefix = "twinui.alert."

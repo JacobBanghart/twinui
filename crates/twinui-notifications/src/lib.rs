@@ -34,6 +34,7 @@
 //! }
 //! ```
 
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 uniffi::setup_scaffolding!();
@@ -92,6 +93,29 @@ pub struct Ongoing {
     pub ended_body: String,
 }
 
+/// Notifications the app posted without twinui (an earlier version of the app, which scheduled
+/// its own), by the platform's own ids: what [`cancel_legacy`] removes.
+#[derive(uniffi::Record, Clone, Debug, Default, PartialEq, Eq)]
+pub struct LegacyIds {
+    /// Android notification ids, as given to `NotificationManager.notify(id, …)` without a tag:
+    /// taken down from the shade.
+    pub android: Vec<i32>,
+    /// iOS request identifiers (`UNNotificationRequest.identifier`): pending ones cancelled and
+    /// delivered ones taken down.
+    pub ios: Vec<String>,
+}
+
+/// A tapped notification that twinui didn't post (see [`on_legacy_opened`]).
+#[derive(uniffi::Record, Clone, Debug, Default, PartialEq, Eq)]
+pub struct LegacyTap {
+    /// The tapped request's identifier on iOS. None on Android, where the intent a notification
+    /// opens doesn't say which notification it was.
+    pub identifier: Option<String>,
+    /// Of the extras [`on_legacy_opened`] names, those the tap carried, as text: the launch
+    /// intent's extras on Android (`true`, `42`), the notification's `userInfo` on iOS.
+    pub extras: HashMap<String, String>,
+}
+
 /// The native side: twinui-notifications' Kotlin and Swift implement it, and install it at
 /// startup.
 #[uniffi::export(with_foreign)]
@@ -109,10 +133,20 @@ pub trait NotificationsPlatform: Send + Sync {
     fn cancel_all(&self);
     fn show_ongoing(&self, ongoing: Ongoing) -> bool;
     fn hide_ongoing(&self);
+    /// Opens the system's notification settings for this app; false if nothing opened.
+    fn open_settings(&self) -> bool;
+    fn cancel_legacy(&self, ids: LegacyIds);
+    /// Deletes an Android channel (iOS has none).
+    fn delete_channel(&self, id: String);
+    /// The intent extras that mark a legacy tap (Android): an intent the app is opened with that
+    /// carries one is reported through [`notification_legacy_opened`], and they're removed from
+    /// it. Called with every name so far, each time one is added.
+    fn watch_extras(&self, names: Vec<String>);
 }
 
 static PLATFORM: RwLock<Option<Arc<dyn NotificationsPlatform>>> = RwLock::new(None);
 static OPENED: Mutex<Opened> = Mutex::new(Opened { handle: None, waiting: Vec::new() });
+static LEGACY: Mutex<Legacy> = Mutex::new(Legacy { handle: None, names: Vec::new(), waiting: Vec::new() });
 /// The answer of the prompt that's showing.
 static PERMISSION_ANSWER: Mutex<Option<Box<dyn FnOnce(bool) + Send>>> = Mutex::new(None);
 
@@ -127,6 +161,13 @@ struct Opened {
     handle: Option<Arc<dyn Fn(u32) + Send + Sync>>,
     /// Tapped before there was a handler (a cold start whose app sets it late).
     waiting: Vec<u32>,
+}
+
+/// Legacy taps, and who hears of them, as [`Opened`].
+struct Legacy {
+    handle: Option<Arc<dyn Fn(LegacyTap) + Send + Sync>>,
+    names: Vec<String>,
+    waiting: Vec<LegacyTap>,
 }
 
 /// Calls `handle` with the id of each alert the user taps (0 for the ongoing notification): with
@@ -153,6 +194,64 @@ pub fn notification_opened(id: u32) {
     match opened.handle.clone() {
         Some(handle) => twinui::task::on_main(move || handle(id)),
         None => opened.waiting.push(id),
+    }
+}
+
+/// Calls `handle` when the user taps a notification twinui didn't post: one an earlier version
+/// of the app posted itself, from before it was on twinui, still in the shade after the update.
+/// `extras` names what marks one (the extras its intent carried on Android, its `userInfo` keys
+/// on iOS), and [`LegacyTap::extras`] has those it carried.
+///
+/// - **Android** can't tell which notification opened the app, only what its intent carried: an
+///   intent the app is opened with that has any of `extras` is a legacy tap, and they're taken
+///   off it, so it isn't one twice. A notification's intent goes to the activity class it
+///   names; twinui's is `.MainActivity`, in the app's package.
+/// - **iOS** knows: every tapped notification that isn't twinui's is one, with its identifier,
+///   whatever it carries.
+///
+/// Like [`on_opened`]: on the UI thread outside any action, and a tap that came first (the one
+/// that started the app) waits for the handler. Set it in the app's start (twinui.toml `start`)
+/// so the tap that launched the app is seen; a second call replaces the handler and adds its
+/// names.
+pub fn on_legacy_opened(extras: &[&str], handle: impl Fn(LegacyTap) + Send + Sync + 'static) {
+    let handle: Arc<dyn Fn(LegacyTap) + Send + Sync> = Arc::new(handle);
+    let (waiting, names) = {
+        let mut legacy = LEGACY.lock().unwrap_or_else(PoisonError::into_inner);
+        for name in extras {
+            if !legacy.names.iter().any(|n| n == name) {
+                legacy.names.push((*name).to_owned());
+            }
+        }
+        legacy.handle = Some(handle.clone());
+        let names = legacy.names.clone();
+        let waiting: Vec<LegacyTap> = std::mem::take(&mut legacy.waiting).into_iter().map(|tap| named(tap, &names)).collect();
+        (waiting, names)
+    };
+    if let Some(p) = platform() {
+        p.watch_extras(names);
+    }
+    for tap in waiting {
+        let handle = handle.clone();
+        twinui::task::on_main(move || handle(tap));
+    }
+}
+
+/// The tap's extras that `names` has.
+fn named(mut tap: LegacyTap, names: &[String]) -> LegacyTap {
+    tap.extras.retain(|key, _| names.contains(key));
+    tap
+}
+
+/// The native adapter, when the user taps a notification twinui didn't post.
+#[uniffi::export]
+pub fn notification_legacy_opened(tap: LegacyTap) {
+    let mut legacy = LEGACY.lock().unwrap_or_else(PoisonError::into_inner);
+    match legacy.handle.clone() {
+        Some(handle) => {
+            let tap = named(tap, &legacy.names);
+            twinui::task::on_main(move || handle(tap));
+        }
+        None => legacy.waiting.push(tap),
     }
 }
 
@@ -184,6 +283,35 @@ pub fn exact_alarms() -> Option<bool> {
 /// themselves the moment it's allowed.
 pub fn open_exact_alarm_settings() -> bool {
     platform().is_some_and(|p| p.open_exact_alarm_settings())
+}
+
+/// Takes the user to the system's notification settings for this app (Android's page for the
+/// app's notifications and channels, iOS's Settings › Notifications › the app), where they turn
+/// them on after saying no to the prompt; false if nothing opened. Say why first, and read
+/// [`enabled`] again when the app comes back (a view's `on_resume`): nothing should wait on it.
+pub fn open_settings() -> bool {
+    platform().is_some_and(|p| p.open_settings())
+}
+
+/// Removes notifications this app posted without twinui, by the platform's ids: pending ones
+/// (iOS's requests) are cancelled and delivered ones taken down. For the notifications an
+/// earlier version of the app scheduled itself, before it was on twinui: run it once after the
+/// update. Android's alarms from that version can't be cancelled from here (only the exact
+/// intent they were set with could), but they go to receivers that version had; if this one
+/// doesn't, Android drops them.
+pub fn cancel_legacy(ids: LegacyIds) {
+    if let Some(p) = platform() {
+        p.cancel_legacy(ids);
+    }
+}
+
+/// Deletes an Android notification channel, by id: one an earlier version created that this
+/// one no longer posts on, so it stops showing in the app's settings. Creating it again later
+/// brings back the user's settings for it, as Android keeps them. Nothing on iOS.
+pub fn delete_channel(id: &str) {
+    if let Some(p) = platform() {
+        p.delete_channel(id.to_owned());
+    }
 }
 
 /// Asks the user to allow notifications (where the platform asks, and they haven't answered);
@@ -291,6 +419,7 @@ mod tests {
     struct Prompt {
         shown: Mutex<u32>,
         enabled: Mutex<bool>,
+        calls: Mutex<Vec<String>>,
     }
 
     impl NotificationsPlatform for Prompt {
@@ -314,6 +443,19 @@ mod tests {
             false
         }
         fn hide_ongoing(&self) {}
+        fn open_settings(&self) -> bool {
+            self.calls.lock().unwrap().push("settings".into());
+            true
+        }
+        fn cancel_legacy(&self, ids: LegacyIds) {
+            self.calls.lock().unwrap().push(format!("cancel {:?} {:?}", ids.android, ids.ios));
+        }
+        fn delete_channel(&self, id: String) {
+            self.calls.lock().unwrap().push(format!("delete {id}"));
+        }
+        fn watch_extras(&self, names: Vec<String>) {
+            self.calls.lock().unwrap().push(format!("watch {}", names.join(",")));
+        }
     }
 
     /// Two screens ask while the prompt is up: one prompt; the second hears whether they're
@@ -346,5 +488,42 @@ mod tests {
         notifications_permission_answered(true);
         twinui::task::settle();
         assert_eq!(got.lock().unwrap().last(), Some(&("third", true)));
+    }
+
+    #[test]
+    fn settings_and_legacy_notifications_reach_the_platform() {
+        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+        let phone = Arc::new(Prompt::default());
+        install_notifications_platform(phone.clone());
+        assert!(open_settings());
+        cancel_legacy(LegacyIds { android: vec![100, 101], ios: vec!["reminder-1".into()] });
+        delete_channel("old_reminders");
+        assert_eq!(*phone.calls.lock().unwrap(), ["settings", "cancel [100, 101] [\"reminder-1\"]", "delete old_reminders"]);
+    }
+
+    /// The tap that started the app comes before the app's start names its extras: it waits,
+    /// and gets only the extras named. Later taps go straight to the handler, on the UI thread.
+    #[test]
+    fn a_legacy_tap_waits_for_its_handler_and_keeps_the_named_extras() {
+        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+        let phone = Arc::new(Prompt::default());
+        install_notifications_platform(phone.clone());
+        static SEEN: Mutex<Vec<LegacyTap>> = Mutex::new(Vec::new());
+        let extras = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<HashMap<_, _>>();
+        notification_legacy_opened(LegacyTap { identifier: None, extras: extras(&[("open_note", "true"), ("profile", "0")]) });
+        twinui::task::settle();
+
+        on_legacy_opened(&["open_note"], |tap| SEEN.lock().unwrap().push(tap));
+        assert_eq!(*phone.calls.lock().unwrap(), ["watch open_note"], "the platform watches for the names");
+        assert!(SEEN.lock().unwrap().is_empty(), "never before on_legacy_opened returns");
+        std::thread::spawn(|| notification_legacy_opened(LegacyTap { identifier: Some("reminder-1".into()), extras: HashMap::new() })).join().unwrap();
+        twinui::task::settle();
+        assert_eq!(
+            *SEEN.lock().unwrap(),
+            [
+                LegacyTap { identifier: None, extras: extras(&[("open_note", "true")]) },
+                LegacyTap { identifier: Some("reminder-1".into()), extras: HashMap::new() },
+            ]
+        );
     }
 }

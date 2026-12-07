@@ -198,6 +198,11 @@ pub struct CapabilityMeta {
     /// nothing, and the module's own resources stay.
     #[serde(default)]
     pub android_resources_if: BTreeMap<String, BTreeMap<String, String>>,
+    /// Drawable → optional key in the capability's twinui.toml section naming a file in the app
+    /// crate (`assets/notification.xml`): the app's picture in place of the module's drawable of
+    /// that name (a notification's small icon). Absent, the module's stays.
+    #[serde(default)]
+    pub android_drawables: BTreeMap<String, String>,
     #[serde(default)]
     pub android_dependencies: Vec<String>,
     /// Maven repositories (URLs) its dependencies come from, besides Google's and Maven Central.
@@ -493,6 +498,19 @@ impl Project {
                 format!("{}: `{key}` under [{}] in twinui.toml must be `true` or `false`: {why}", capability.package, capability.meta.name)
             }),
         }
+    }
+
+    /// A file in the app crate that a capability's section of twinui.toml names, optional: None
+    /// when the key is absent, an error when it isn't a string or names no file.
+    pub fn setting_file(&self, capability: &Capability, key: &str, why: &str) -> Result<Option<PathBuf>, String> {
+        let Some(value) = self.config.sections.get(&capability.meta.name).and_then(|section| section.get(key)) else { return Ok(None) };
+        let section = &capability.meta.name;
+        let relative = value.as_str().ok_or_else(|| format!("twinui.toml [{section}] {key}: a path in the app crate (\"assets/…\"): {why}"))?;
+        let path = self.dir.join(relative);
+        if !path.is_file() {
+            return Err(format!("twinui.toml [{section}] {key} = \"{relative}\": no such file in {}", self.dir.display()));
+        }
+        Ok(Some(path))
     }
 
     /// A value from a capability's section of twinui.toml, required: words, or `{ t = "ns:key" }`.

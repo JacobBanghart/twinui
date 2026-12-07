@@ -193,6 +193,15 @@ struct NotesScreen: View {
                     }
                         .buttonStyle(.borderless)
                 }
+                Button {
+                    store.model.notificationSettings()
+                } label: {
+                    Text("Notification settings")
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
+                }
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("notes-notification-settings")
                 HStack(spacing: 8) {
                     Text(store.statusLine)
                         .font(.caption)
