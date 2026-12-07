@@ -69,6 +69,12 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
   state or the row) is what it's at, read after its words (Compose's state description, SwiftUI's
   `accessibilityValue`): a checked row's "Done"/"Not done" in the app's words. They aren't shared
   attributes: a component's parameter can still be called `heading` or `value`.
+- **Views:** a Text in runs. With a block instead of its words, `Text(style: body) { Span("Call
+  ") Span(name, weight: bold) }` is one paragraph made of Spans, each with its own `color:`,
+  `background:` (behind the words only, as a highlighter's), `weight:`, `italic:` and `strike:`;
+  `for` and `if` go around Spans, so a list of parts from Rust shows with its blanks highlighted.
+  It wraps as one and screen readers read it as one: Compose's `AnnotatedString`, SwiftUI's
+  Texts joined (the runtime's `twinHighlighted` for a background).
 
 ### Generated code
 

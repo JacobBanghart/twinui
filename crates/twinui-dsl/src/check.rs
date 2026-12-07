@@ -531,7 +531,11 @@ pub enum Element {
     /// Children in rows that wrap (chips), each at its natural size.
     Flow { gap: Num, children: Vec<Element> },
     /// `color`: its own, or what it gets where it sits (the checker's content color).
-    Text { source: TextSource, style: TextStyle, color: Option<Color>, options: TextOptions },
+    /// `runs`: what it says when it says it in runs (`Text { Span(…) … }`), `source` empty.
+    Text { source: TextSource, style: TextStyle, color: Option<Color>, options: TextOptions, runs: Vec<Run> },
+    /// A run of a Text's words with a look of its own: only in a Text's block, where it's made a
+    /// [`Run`].
+    Span(Run),
     /// `if cond { … } else { … }` on a bool field or `&self -> bool` method, a row item's bool
     /// field, a comparison or a Rust expression.
     If { test: Test, then: Vec<Element>, otherwise: Vec<Element> },
@@ -820,12 +824,62 @@ pub struct TextOptions {
     pub strike: bool,
 }
 
+/// A piece of a Text's words with its own look, or the `for` and `if` around pieces: the Text
+/// is one paragraph that wraps and is read as one (Compose's AnnotatedString, SwiftUI's Texts
+/// joined).
+#[derive(Clone, Debug)]
+pub enum Run {
+    /// `background`: behind the words only, as a highlighter's.
+    Span { source: TextSource, color: Option<Color>, background: Option<Color>, weight: Option<Chosen<Weight>>, italic: bool, strike: bool },
+    If { test: Test, then: Vec<Run>, otherwise: Vec<Run> },
+    For { field: Ident, item: Ident, index: Option<Ident>, runs: Vec<Run> },
+}
+
+impl Run {
+    /// Each `item` of a String list's rows as `item.value` (see [`Element::rows_of_strings`]).
+    fn rows_of_strings(&mut self, lists: &[Ident], items: &[Ident]) {
+        match self {
+            Run::Span { source: TextSource::Bound(binding), .. } => {
+                if let Binding::Item(item) = binding {
+                    if items.last() == Some(item) {
+                        let item = item.clone();
+                        *binding = Binding::ItemField(item, Ident::new("value", Span::call_site()), ValueType::String);
+                    }
+                }
+            }
+            Run::Span { .. } => {}
+            Run::If { then, otherwise, .. } => then.iter_mut().chain(otherwise).for_each(|r| r.rows_of_strings(lists, items)),
+            Run::For { field, item, runs, .. } => {
+                let mut inner = items.to_vec();
+                if lists.contains(field) {
+                    inner.push(item.clone());
+                } else {
+                    inner.retain(|i| i != item);
+                }
+                runs.iter_mut().for_each(|r| r.rows_of_strings(lists, &inner));
+            }
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Weight {
     Regular,
     Medium,
     Semibold,
     Bold,
+}
+
+impl Weight {
+    /// `weight:`'s keyword (the table has checked it).
+    fn of(word: &str) -> Weight {
+        match word {
+            "medium" => Weight::Medium,
+            "semibold" => Weight::Semibold,
+            "bold" => Weight::Bold,
+            _ => Weight::Regular,
+        }
+    }
 }
 
 impl Element {
@@ -901,7 +955,10 @@ impl Element {
                 }
                 return;
             }
-            Element::Text { source: s, .. } => source(s),
+            Element::Text { source: s, runs, .. } => {
+                source(s);
+                runs.iter_mut().for_each(|r| r.rows_of_strings(lists, items));
+            }
             Element::Styled { style, inner } => {
                 if let Some(id) = &mut style.id {
                     source(id);
@@ -972,6 +1029,7 @@ impl Element {
                     }
                 }
             }
+            Element::Span(run) => run.rows_of_strings(lists, items),
             // Every other element by name, so a new one doesn't compile until it's thought about.
             Element::Column { .. }
             | Element::Row { .. }
@@ -1000,6 +1058,7 @@ impl Element {
             }
             Element::Progress { .. }
             | Element::Text { .. }
+            | Element::Span(_)
             | Element::Icon { .. }
             | Element::TextField { .. }
             | Element::Button { .. }
@@ -1185,7 +1244,7 @@ pub const ICONS: &[(&str, &str)] = &[
 
 /// The elements a view is built from.
 pub const ELEMENTS: &[&str] = &[
-    "Column", "Row", "Box", "Flow", "Scroll", "Card", "Modal", "Text", "TextField", "Button", "Toggle", "List", "Canvas", "Image",
+    "Column", "Row", "Box", "Flow", "Scroll", "Card", "Modal", "Text", "Span", "TextField", "Button", "Toggle", "List", "Canvas", "Image",
     "Photo", "Icon", "Progress", "Spacer", "Divider", "Native", "Picker", "Segmented", "Slider", "DatePicker", "Tabs", "Tab",
 ];
 
@@ -1522,6 +1581,8 @@ struct Checker<'a> {
     scrolls: usize,
     /// The element being checked is a Flow's child (an `if` or a `for` is no box of its own).
     in_flow: bool,
+    /// In a Text's block, where Spans go.
+    in_text: bool,
     shader_root: Option<&'a Path>,
     /// The names the view uses, as written (see [`ViewRef`]).
     refs: Vec<ViewRef>,
@@ -1600,6 +1661,7 @@ impl<'a> Checker<'a> {
             scopes: Vec::new(),
             scrolls: 0,
             in_flow: false,
+            in_text: false,
             shader_root,
             refs: Vec::new(),
             shared_components,
@@ -3098,6 +3160,9 @@ impl<'a> Checker<'a> {
         if kind != "if" && kind != "for" {
             self.refs.push(ViewRef::Element(node.kind.clone()));
         }
+        if self.in_text && kind != "if" && kind != "for" && kind != "Span" {
+            self.error(node.kind.span(), format!("a Text's block holds Spans (and `for` and `if` around them), not {kind}"));
+        }
         let mut args = Args::new(node);
         args.from_theme = std::mem::take(&mut self.from_theme);
         // Any element can carry a test ID, for UI tests (Maestro, Espresso, XCUITest).
@@ -3340,7 +3405,8 @@ impl<'a> Checker<'a> {
                 Element::Flow { gap, children }
             }
             "Text" => {
-                let source = match args.positional(self, "the text") {
+                let in_runs = node.positional.is_empty() && !node.children.is_empty();
+                let source = match if in_runs { None } else { args.positional(self, "the text") } {
                     Some(value) if self.param_ref(&value, ParamKind::Text).is_some() => {
                         TextSource::Bound(Binding::Field(self.param_ref(&value, ParamKind::Text).expect("a parameter"), ValueType::String))
                     }
@@ -3390,14 +3456,7 @@ impl<'a> Checker<'a> {
                     None if matches!(text_style, TextStyle::Caption) && self.content.is_empty() && style.background.is_none() => self.role("text_secondary"),
                     None => self.leaf_color(style.background.as_ref()),
                 };
-                let weight = a.chosen_keyword("weight").map(|w| {
-                    w.map(&|w| match w.as_str() {
-                        "medium" => Weight::Medium,
-                        "semibold" => Weight::Semibold,
-                        "bold" => Weight::Bold,
-                        _ => Weight::Regular,
-                    })
-                });
+                let weight = a.chosen_keyword("weight").map(|w| w.map(&|w| Weight::of(w)));
                 let upper = a.flag("upper");
                 let lines = a.number("lines").map(|n| n.map(&|n| n.max(1.0)));
                 let tracking = a.number("tracking");
@@ -3406,8 +3465,38 @@ impl<'a> Checker<'a> {
                 self.fills(node, &args, &mut a, &mut style, center);
                 let italic = a.flag("italic");
                 let strike = a.flag("strike");
+                let runs = if in_runs {
+                    let outer = (std::mem::replace(&mut self.in_text, true), std::mem::take(&mut self.in_flow));
+                    let elements = node.children.iter().map(|child| self.element(child)).collect();
+                    (self.in_text, self.in_flow) = outer;
+                    self.runs(elements)
+                } else {
+                    self.no_children(node);
+                    Vec::new()
+                };
+                Element::Text { source, style: text_style, color, options: TextOptions { weight, upper, lines, tracking, center, italic, strike }, runs }
+            }
+            "Span" => {
+                if !self.in_text {
+                    self.error(node.kind.span(), "a Span goes in a Text's block: `Text { Span(\"Call \") Span(name, weight: bold) }`");
+                }
+                let source = match args.positional(self, "the words") {
+                    Some(Value::Str(lit)) => TextSource::Literal(lit.value()),
+                    Some(Value::Translated(key, args)) => self.translated(&key, &args, "Span").unwrap_or(TextSource::Literal(String::new())),
+                    Some(value) => match self.param_ref(&value, ParamKind::Text) {
+                        Some(param) => TextSource::Bound(Binding::Field(param, ValueType::String)),
+                        None => self.text_binding(&value).map_or(TextSource::Literal(String::new()), TextSource::Bound),
+                    },
+                    None => TextSource::Literal(String::new()),
+                };
+                let mut a = args.read(self);
+                let color = a.color("color");
+                let background = a.color("background");
+                let weight = a.chosen_keyword("weight").map(|w| w.map(&|w| Weight::of(w)));
+                let italic = a.flag("italic");
+                let strike = a.flag("strike");
                 self.no_children(node);
-                Element::Text { source, style: text_style, color, options: TextOptions { weight, upper, lines, tracking, center, italic, strike } }
+                Element::Span(Run::Span { source, color, background, weight, italic, strike })
             }
             "TextField" => {
                 let field = match args.positional(self, "the String field it edits") {
@@ -4392,11 +4481,35 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
     }
 
     fn children(&mut self, node: &Node) -> Vec<Element> {
-        let outer = self.in_flow;
-        self.in_flow = outer && (node.kind == "if" || node.kind == "for");
+        let outer = (self.in_flow, self.in_text);
+        let through = node.kind == "if" || node.kind == "for";
+        self.in_flow = outer.0 && through;
+        self.in_text = outer.1 && through;
         let children = node.children.iter().map(|child| self.element(child)).collect();
-        self.in_flow = outer;
+        (self.in_flow, self.in_text) = outer;
         children
+    }
+
+    /// A Text's block as its runs: Spans, and `for` and `if` around them.
+    fn runs(&mut self, elements: Vec<Element>) -> Vec<Run> {
+        let mut runs = Vec::new();
+        for element in elements {
+            match element {
+                Element::Span(run) => runs.push(run),
+                Element::If { test, then, otherwise } => {
+                    let (then, otherwise) = (self.runs(then), self.runs(otherwise));
+                    runs.push(Run::If { test, then, otherwise });
+                }
+                Element::For { field, item, index, reorder: None, children } => {
+                    let inner = self.runs(children);
+                    runs.push(Run::For { field, item, index, runs: inner });
+                }
+                Element::For { field, .. } => self.error(field.span(), "a Text's rows can't be reordered: `reorder:` is for a `for` of elements"),
+                // Reported where it was read ([`Checker::element`]).
+                _ => {}
+            }
+        }
+        runs
     }
 
     fn no_children(&mut self, node: &Node) {

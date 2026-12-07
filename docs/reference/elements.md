@@ -354,7 +354,7 @@ The app's own dialog: its children over a dimmed screen while `shown:` is true.
 
 ## Text
 
-Words: a literal, `t("ns:key", name: value…)`, a binding (String, Option<String>, i32, f64), or a Rust expression (`format!(…)`, `name.len()`).
+Words: a literal, `t("ns:key", name: value…)`, a binding (String, Option<String>, i32, f64), or a Rust expression (`format!(…)`, `name.len()`). Or, with a block instead, its words in runs: `Text(style: body) { Span("Call ") Span(name, weight: bold, color: accent) }`, with `for` and `if` around Spans, one paragraph that wraps and is read as one.
 
 First, unnamed: the text.
 
@@ -402,6 +402,20 @@ First, unnamed: the text.
 | `padding_bottom` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside below. |
 | `padding_start` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside before the content. |
 | `padding_end` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside after the content. |
+
+## Span
+
+A run of a Text's words with a look of its own (color, highlight, weight, italic, struck through), only in a Text's block: `Text { for part in parts { if part.blank { Span(part.text, background: highlight, weight: bold) } else { Span(part.text) } } }`. Compose's AnnotatedString span, SwiftUI's Texts joined.
+
+First, unnamed: the words.
+
+| attribute | takes | |
+|---|---|---|
+| `color` | a color role, or `if … { a } else { b }` | Its words' color. Without it, the Text's. |
+| `background` | a color role, or `if … { a } else { b }` | A color behind its words only, as a highlighter's (a fill in the words, not a box). |
+| `weight` | regular \| medium \| semibold \| bold, or `if … { a } else { b }` | Its words' weight. Without it, the Text's. |
+| `italic` | true or false | Italic. |
+| `strike` | true or false | Struck through. |
 
 ## TextField
 

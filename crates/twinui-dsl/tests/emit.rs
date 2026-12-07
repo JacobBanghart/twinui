@@ -1625,3 +1625,52 @@ fn a_checked_row_is_a_checkbox_and_a_heading_is_one() {
         assert!(swift.contains(expected), "Swift lacks {expected}:\n{swift}");
     }
 }
+
+/// A Text in runs: one paragraph, each Span with its own look, a blank highlighted.
+#[test]
+fn a_text_in_runs_is_one_paragraph_of_styled_spans() {
+    let dir = std::env::temp_dir().join(format!("twinui-runs-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("theme.toml"), ROLES).unwrap();
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { parts: Vec<Part> }
+            struct Part { text: String, blank: bool }
+            view {
+                Text(style: body) {
+                    Span("Say: ", weight: bold)
+                    for part in parts {
+                        if part.blank { Span(part.text, background: brand, color: surface, weight: bold) } else { Span(part.text) }
+                    }
+                }
+            }
+        },
+        Some(&dir),
+    );
+    std::fs::remove_dir_all(&dir).ok();
+    let screen = screen.unwrap_or_else(|e| panic!("{e}"));
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
+    for expected in [
+        "text = androidx.compose.ui.text.buildAnnotatedString {",
+        "pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold))",
+        "append(\"Say: \")",
+        "store.parts.forEach { part ->",
+        "if (part.blank) {",
+        "pushStyle(androidx.compose.ui.text.SpanStyle(color = Tokens.surface, background = Tokens.brand, fontWeight = FontWeight.Bold))",
+        "append(part.text)",
+    ] {
+        assert!(kotlin.contains(expected), "Kotlin lacks {expected}:\n{kotlin}");
+    }
+    assert_eq!(kotlin.matches("pop()").count(), 2, "each style pushed is popped:\n{kotlin}");
+    let swift = twinui_dsl::swift::emit(&screen);
+    for expected in [
+        "var text = Text(verbatim: \"\")",
+        "text = Text(\"\\(text)\\(Text(verbatim: \"Say: \").fontWeight(.bold))\")",
+        "for part in store.parts {",
+        "twinHighlighted(part.text, Tokens.brand).foregroundStyle(Tokens.surface).fontWeight(.bold)",
+        "return text",
+    ] {
+        assert!(swift.contains(expected), "Swift lacks {expected}:\n{swift}");
+    }
+}

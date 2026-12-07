@@ -129,6 +129,11 @@ pub const ATTRIBUTES: &[Attribute] = &[
     attr("tracking", Number, &["Text"], "Extra space between letters, in points."),
     attr("italic", Flag, &["Text"], "Italic."),
     attr("strike", Flag, &["Text"], "Struck through."),
+    attr("color", Color, &["Span"], "Its words' color. Without it, the Text's."),
+    attr("background", Color, &["Span"], "A color behind its words only, as a highlighter's (a fill in the words, not a box)."),
+    attr("weight", ChosenKeyword(&["regular", "medium", "semibold", "bold"]), &["Span"], "Its words' weight. Without it, the Text's."),
+    attr("italic", Flag, &["Span"], "Italic."),
+    attr("strike", Flag, &["Span"], "Struck through."),
     attr("placeholder", Words, &["TextField"], "Shown while empty."),
     attr("on_submit", Action, &["TextField"], "The keyboard's return calls it."),
     attr("style", Own("a theme.toml [text] style"), &["TextField"], "The text's style; makes it a styled field (the app's look, not the platform's)."),
@@ -241,6 +246,6 @@ pub const RENAMED: &[(&str, &str, &str)] = &[
 /// The attributes `element` takes, in the table's order.
 pub fn of(element: &str) -> impl Iterator<Item = &'static Attribute> {
     // A tab bar's items are the platform's own, found by their titles (iOS has no ID for them).
-    let every = !["header", "Tabs", "Tab"].contains(&element);
+    let every = !["header", "Tabs", "Tab", "Span"].contains(&element);
     ATTRIBUTES.iter().filter(move |a| a.elements.contains(&element) || (every && a.elements == EVERY))
 }

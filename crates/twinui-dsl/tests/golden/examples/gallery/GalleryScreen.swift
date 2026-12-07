@@ -413,6 +413,32 @@ struct GalleryScreen: View {
                 Text(store.exprCount)
                     .twinFont(Tokens.label)
                 Text(store.exprRatio)
+                ({ () -> Text in
+                    var text = Text(verbatim: "")
+                    text = Text("\(text)\(Text(verbatim: "Runs: "))")
+                    text = Text("\(text)\(Text(verbatim: store.name).foregroundStyle(Tokens.accent).fontWeight(.bold))")
+                    text = Text("\(text)\(twinHighlighted(" highlighted", Tokens.card).fontWeight(.semibold))")
+                    text = Text("\(text)\(Text(verbatim: " medium").fontWeight(.medium))")
+                    text = Text("\(text)\(Text(verbatim: translated("gallery:translated")).fontWeight(.regular).italic())")
+                    text = Text("\(text)\(Text(verbatim: " struck").strikethrough())")
+                    for word in store.words {
+                        if word.exprIndexEq0 {
+                            text = Text("\(text)\(Text(verbatim: word.value).fontWeight(.bold))")
+                        } else {
+                            text = Text("\(text)\(Text(verbatim: word.exprFormatWord))")
+                        }
+                    }
+                    for tile in store.tiles {
+                        if !tile.done {
+                            text = Text("\(text)\(Text(verbatim: tile.title))")
+                        } else {
+                            text = Text("\(text)\(Text(verbatim: tile.title).foregroundStyle((tile.exprTileScoreGt5 ? Tokens.accent : Tokens.muted)).fontWeight((store.on ? Font.Weight.bold : Font.Weight.regular)).strikethrough())")
+                        }
+                    }
+                    return text
+                }())
+                    .textCase(.uppercase)
+                    .accessibilityIdentifier("gallery-runs")
                 Text(store.summary)
                 if !store.scrolled {
                     Text("Scroll for more")

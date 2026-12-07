@@ -2,7 +2,7 @@
 //! checker says what was written; kotlin.rs and swift.rs print what's here, so they can't come
 //! to different answers.
 
-use crate::check::{ActionRef, Arg, Binding, BoxAlign, ButtonStyle, Chosen, Color, Control, Edges, Element, Input, Modifiers, NativeArg, Num, Options, PLATFORM_ACCENT, ParamKind, Screen, Shape, ValueType, Symbol, Test, TextOptions, TextSource, TextStyle, slot_param, Picture, Stand};
+use crate::check::{ActionRef, Arg, Binding, BoxAlign, ButtonStyle, Chosen, Color, Control, Edges, Element, Input, Modifiers, NativeArg, Num, Options, PLATFORM_ACCENT, ParamKind, Screen, Shape, ValueType, Symbol, Run, Test, TextOptions, TextSource, TextStyle, slot_param, Picture, Stand};
 use crate::text::{comment, local, pascal};
 use syn::Ident;
 
@@ -409,7 +409,8 @@ pub enum Kind {
     Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<Color>, max_width: Option<Num>, margin: Edges, dismiss_outside: bool, children: Vec<Node> },
     Progress { value: Ident, color: Color, track: Option<Color> },
     Flow { gap: Num, children: Vec<Node> },
-    Text { source: TextSource, style: TextStyle, ink: Ink, options: TextOptions },
+    /// `runs`: its words in runs of their own looks, `source` empty.
+    Text { source: TextSource, style: TextStyle, ink: Ink, options: TextOptions, runs: Vec<Run> },
     If { test: Test, then: Branch, otherwise: Branch },
     /// `item`, `index`: the row's locals (`_`: no index).
     For { field: Ident, item: String, index: String, reorder: Option<Ident>, children: Vec<Node> },
@@ -656,13 +657,20 @@ fn has_modal(e: &Element) -> bool {
         Element::List { header, .. } => header.iter().any(has_modal),
         Element::Use(used) => matches!(used.body.untagged(), Element::Modal { .. }) || used.slots.iter().flat_map(|(_, children)| children).any(has_modal),
         // The checker keeps a Modal out of rows, so it never needs a row's names here.
-        Element::For { .. } | Element::Slot(_) | Element::Progress { .. } | Element::Text { .. } | Element::Icon { .. } | Element::TextField { .. } | Element::Button { .. } | Element::Toggle { .. } | Element::Input(_) | Element::Canvas { .. } | Element::Native { .. } | Element::Spacer | Element::Gap(_) | Element::Divider { .. } | Element::Image { .. } | Element::Photo { .. } => false,
+        Element::For { .. } | Element::Slot(_) | Element::Progress { .. } | Element::Text { .. } | Element::Span(_) | Element::Icon { .. } | Element::TextField { .. } | Element::Button { .. } | Element::Toggle { .. } | Element::Input(_) | Element::Canvas { .. } | Element::Native { .. } | Element::Spacer | Element::Gap(_) | Element::Divider { .. } | Element::Image { .. } | Element::Photo { .. } => false,
     }
 }
 
 /// A field (not a getter) the view lists: its store copy is patched, not replaced.
 pub fn is_list_field(screen: &Screen, name: &str) -> bool {
     screen.fields.iter().any(|f| f.ty.is_list() && f.name == name)
+}
+
+/// The row locals a Text's runs read: whether a `for`'s index is.
+pub fn run_reads(runs: &[Run]) -> Vec<String> {
+    let mut reads = Reads::default();
+    reads.runs(runs);
+    reads.0
 }
 
 /// The row locals a piece of view reads: names of rows, whatever they're read for.
@@ -690,6 +698,30 @@ impl Reads {
     fn action(&mut self, action: &ActionRef) {
         if let ActionRef::WithIndex(_, index) = action {
             self.item(index);
+        }
+    }
+
+    /// What a Text's runs read; a `for`'s own row isn't read from outside it.
+    fn runs(&mut self, runs: &[Run]) {
+        for run in runs {
+            match run {
+                Run::Span { source, color, background, weight, .. } => {
+                    self.words(source);
+                    color.iter().chain(background).for_each(|c| self.chosen(c));
+                    weight.iter().for_each(|w| self.chosen(w));
+                }
+                Run::If { test, then, otherwise } => {
+                    self.test(test);
+                    self.runs(then);
+                    self.runs(otherwise);
+                }
+                Run::For { item, index, runs, .. } => {
+                    let mut inside = Reads::default();
+                    inside.runs(runs);
+                    let own = [Some(local(item)), index.as_ref().map(local)];
+                    self.0.extend(inside.0.into_iter().filter(|name| !own.contains(&Some(name.clone()))));
+                }
+            }
         }
     }
 
@@ -740,8 +772,9 @@ impl Reads {
                 self.chosen(color);
                 track.iter().for_each(|c| self.chosen(c));
             }
-            Kind::Text { source, ink, options, .. } => {
+            Kind::Text { source, ink, options, runs, .. } => {
                 self.words(source);
+                self.runs(runs);
                 if let Ink::Named(color) = ink {
                     self.chosen(color);
                 }
@@ -929,7 +962,10 @@ impl Lowering<'_> {
             },
             Element::Progress { value, color, track } => Kind::Progress { value: value.clone(), color: color.clone().unwrap_or(Chosen::Fixed(PLATFORM_ACCENT.into())), track: track.clone() },
             Element::Flow { gap, children } => Kind::Flow { gap: gap.clone(), children: self.nodes(children, Parent::Flow) },
-            Element::Text { source, style, color, options } => Kind::Text { source: source.clone(), style: style.clone(), ink: Ink::of(color.as_ref(), style), options: options.clone() },
+            Element::Text { source, style, color, options, runs } => {
+                Kind::Text { source: source.clone(), style: style.clone(), ink: Ink::of(color.as_ref(), style), options: options.clone(), runs: runs.clone() }
+            }
+            Element::Span(_) => unreachable!("a Span is a Text's run"),
             Element::If { test, then, otherwise } => {
                 let (not, condition) = (if test.negated { "!" } else { "" }, &test.condition);
                 let mut branch = |elements: &[Element], what: String| {

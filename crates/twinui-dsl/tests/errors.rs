@@ -1271,3 +1271,21 @@ fn checked_takes_a_bool() {
     });
     assert!(message.contains("`checked:`") && message.contains("bool"), "{message}");
 }
+
+#[test]
+fn a_span_goes_only_in_a_text() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        view { Column { Span("Alone") } }
+    });
+    assert!(message.contains("a Span goes in a Text's block"), "{message}");
+}
+
+#[test]
+fn a_text_block_holds_only_spans() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        view { Text { Span("Words") Icon("star.fill", decorative: true) } }
+    });
+    assert!(message.contains("a Text's block holds Spans (and `for` and `if` around them), not Icon"), "{message}");
+}

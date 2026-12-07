@@ -952,7 +952,7 @@ impl Modal {
     pub const margin_end: Attribute = Attribute;
 }
 
-/// Words: a literal, `t("ns:key", name: value…)`, a binding (String, Option<String>, i32, f64), or a Rust expression (`format!(…)`, `name.len()`).
+/// Words: a literal, `t("ns:key", name: value…)`, a binding (String, Option<String>, i32, f64), or a Rust expression (`format!(…)`, `name.len()`). Or, with a block instead, its words in runs: `Text(style: body) { Span("Call ") Span(name, weight: bold, color: accent) }`, with `for` and `if` around Spans, one paragraph that wraps and is read as one.
 ///
 /// First, unnamed: the text.
 ///
@@ -1132,6 +1132,36 @@ impl Text {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const padding_end: Attribute = Attribute;
+}
+
+/// A run of a Text's words with a look of its own (color, highlight, weight, italic, struck through), only in a Text's block: `Text { for part in parts { if part.blank { Span(part.text, background: highlight, weight: bold) } else { Span(part.text) } } }`. Compose's AnnotatedString span, SwiftUI's Texts joined.
+///
+/// First, unnamed: the words.
+///
+/// Attributes: `color`, `background`, `weight`, `italic`, `strike`.
+pub struct Span;
+
+impl Span {
+    /// Its words' color. Without it, the Text's.
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const color: Attribute = Attribute;
+    /// A color behind its words only, as a highlighter's (a fill in the words, not a box).
+    ///
+    /// Takes a color role, or `if … { a } else { b }`.
+    pub const background: Attribute = Attribute;
+    /// Its words' weight. Without it, the Text's.
+    ///
+    /// Takes regular | medium | semibold | bold, or `if … { a } else { b }`.
+    pub const weight: Attribute = Attribute;
+    /// Italic.
+    ///
+    /// Takes true or false.
+    pub const italic: Attribute = Attribute;
+    /// Struck through.
+    ///
+    /// Takes true or false.
+    pub const strike: Attribute = Attribute;
 }
 
 /// An input editing a String field (the platform's outlined field, or the app's look with `style:`/`background:` or theme.toml's [defaults.TextField]).

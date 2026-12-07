@@ -180,6 +180,21 @@ twinui::screen! {
             Text(nickname, style: caption, weight: bold, italic: true, strike: true)
             Text(count, style: label)
             Text(ratio, align: start)
+            // Runs: one paragraph, each Span with a look of its own, `for` and `if` around them.
+            Text(style: body, upper: true, id: "gallery-runs") {
+                Span("Runs: ")
+                Span(name, weight: bold, color: accent)
+                Span(" highlighted", background: card, weight: semibold)
+                Span(" medium", weight: medium)
+                Span(t("gallery:translated"), italic: true, weight: regular)
+                Span(" struck", strike: true)
+                for word, index in words {
+                    if index == 0 { Span(word, weight: bold) } else { Span(format!(", {word}")) }
+                }
+                for tile in tiles {
+                    if !tile.done { Span(tile.title) } else { Span(tile.title, strike: true, color: if tile.score > 5 { accent } else { muted }, weight: if on { bold } else { regular }) }
+                }
+            }
             Text(summary)
             if !scrolled { Caption(words: "Scroll for more", lines: 2) }
 
