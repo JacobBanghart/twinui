@@ -1299,3 +1299,12 @@ fn custom_actions_are_named_pairs() {
     });
     assert!(message.contains("`actions:` takes `[(\"Name\", action), …]`"), "{message}");
 }
+
+#[test]
+fn a_sheet_needs_its_dismissal() {
+    let message = errors(quote! {
+        struct S { up: bool }
+        view { Column { Modal(shown: up, sheet: true) { Text("x") } } }
+    });
+    assert!(message.contains("a sheet is dragged down to dismiss it: give it `on_dismiss:`"), "{message}");
+}

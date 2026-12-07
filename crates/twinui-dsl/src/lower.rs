@@ -407,7 +407,7 @@ pub enum Kind {
     /// `rule`: a Divider runs down it, stretching to the row's height.
     Row { gap: Num, center: bool, top: bool, rule: bool, children: Vec<Node> },
     Box { align: BoxAlign, children: Vec<Node> },
-    Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<Color>, max_width: Option<Num>, margin: Edges, dismiss_outside: bool, children: Vec<Node> },
+    Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<Color>, max_width: Option<Num>, margin: Edges, dismiss_outside: bool, sheet: bool, children: Vec<Node> },
     Progress { value: Ident, color: Color, track: Option<Color> },
     Flow { gap: Num, children: Vec<Node> },
     /// `runs`: its words in runs of their own looks, `source` empty.
@@ -956,13 +956,14 @@ impl Lowering<'_> {
                 Kind::Row { gap: gap.clone(), center: *center, top: *top, rule, children: self.nodes(children, Parent::Row) }
             }
             Element::Box { align, children } => Kind::Box { align: *align, children: self.nodes(children, Parent::Box) },
-            Element::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, children } => Kind::Modal {
+            Element::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, sheet, children } => Kind::Modal {
                 shown: shown.clone(),
                 on_dismiss: on_dismiss.clone(),
                 scrim: scrim.clone(),
                 max_width: max_width.clone(),
                 margin: margin.clone(),
                 dismiss_outside: *dismiss_outside,
+                sheet: *sheet,
                 children: self.nodes(children, Parent::Column),
             },
             Element::Progress { value, color, track } => Kind::Progress { value: value.clone(), color: color.clone().unwrap_or(Chosen::Fixed(PLATFORM_ACCENT.into())), track: track.clone() },

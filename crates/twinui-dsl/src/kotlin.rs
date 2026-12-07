@@ -997,7 +997,21 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 each(e, code, children);
             });
         }
-        Kind::Modal { shown, on_dismiss, scrim: Some(scrim), max_width, margin, dismiss_outside, children } => {
+        Kind::Modal { shown, on_dismiss, max_width, margin, dismiss_outside, sheet: true, children, .. } => {
+            let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
+            let width = max_width.as_ref().map_or(String::new(), |w| format!(", maxWidth = {}", dp(w)));
+            let tag = around(style);
+            code.block(format!("if ({})", state(shown)), "", |code| {
+                // Material's ModalBottomSheet (TwinSheet.kt): a window of its own, dragged down
+                // to dismiss.
+                code.lambda(format!("dev.twinui.runtime.TwinSheet(onDismiss = {{ {dismiss} }}, dismissOutside = {dismiss_outside}{width}) {{"), "", |code| {
+                    code.block(format!("Column(Modifier.fillMaxWidth(){}{tag}.semantics {{ testTagsAsResourceId = true }})", padding(margin)), "", |code| {
+                        apart(e, |e| each(e, code, children));
+                    });
+                });
+            });
+        }
+        Kind::Modal { shown, on_dismiss, scrim: Some(scrim), max_width, margin, dismiss_outside, children, .. } => {
             let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
             // A tap on the scrim dismisses, or (dismiss_outside: false) stops there.
             let outside = if *dismiss_outside {

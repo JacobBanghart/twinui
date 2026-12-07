@@ -192,6 +192,8 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
         private set
     var strict: Boolean by mutableStateOf(model.strict())
         private set
+    var sheetUp: Boolean by mutableStateOf(model.sheetUp())
+        private set
     var photo: String by mutableStateOf(model.photo())
         private set
     var avatar: String by mutableStateOf(model.avatar())
@@ -390,6 +392,7 @@ class GalleryStore(val model: GalleryModel) : GalleryObserver {
                 "scrolled" -> this.scrolled = model.scrolled()
                 "open" -> this.open = model.open()
                 "strict" -> this.strict = model.strict()
+                "sheet_up" -> this.sheetUp = model.sheetUp()
                 "photo" -> this.photo = model.photo()
                 "avatar" -> this.avatar = model.avatar()
                 "symbol" -> this.symbol = model.symbol()
@@ -1504,6 +1507,12 @@ private fun ColumnScope.GalleryPart15(store: GalleryStore) {
     ) {
         Text("Pickers and sliders")
     }
+    TextButton(
+        onClick = { store.model.showSheet() },
+        modifier = Modifier.testTag("gallery-show-sheet"),
+    ) {
+        Text("Bottom sheet")
+    }
     Text(
         text = "PICTURES",
         style = Tokens.label,
@@ -1646,18 +1655,18 @@ private fun ColumnScope.GalleryPart15(store: GalleryStore) {
             style = MaterialTheme.typography.bodyLarge,
         )
     }
-    Text(
-        text = "VALUES CHOSEN BY THE STATE",
-        style = Tokens.label,
-        color = Tokens.muted,
-        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
-    )
 }
 
 /** GalleryScreen's piece with `gallery-chosen`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.GalleryPart16(store: GalleryStore) {
+    Text(
+        text = "VALUES CHOSEN BY THE STATE",
+        style = Tokens.label,
+        color = Tokens.muted,
+        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
+    )
     Column(
         modifier = Modifier.fillMaxWidth().testTag("gallery-chosen").shadow((if (store.on) 2.dp else 0.dp), RoundedCornerShape(12.dp)).alpha((if (store.exprCountGt3) 0.5f else 1f)).clip(RoundedCornerShape(12.dp)).background((if (store.on) Tokens.accent else Tokens.card)).border((if (store.open) 2.dp else 1.dp), (if (store.roleIsAdmin) Tokens.accent else (if (store.strict) Tokens.muted else Tokens.cardBorder)), RoundedCornerShape(12.dp)).padding((if (store.strict) 16.dp else 8.dp)),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -2437,6 +2446,22 @@ private fun ColumnScope.GalleryPart20(store: GalleryStore) {
             }
         },
     )
+    if (store.sheetUp) {
+        dev.twinui.runtime.TwinSheet(onDismiss = { store.model.dismiss() }, dismissOutside = true, maxWidth = 640.dp) {
+            Column(Modifier.fillMaxWidth().padding(16.dp).testTag("gallery-bottom-sheet").semantics { testTagsAsResourceId = true }) {
+                Text(
+                    text = "A bottom sheet, dragged down to dismiss",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Button(
+                    onClick = { store.model.dismiss() },
+                    modifier = Modifier.testTag("gallery-bottom-sheet-close"),
+                ) {
+                    Text("Close")
+                }
+            }
+        }
+    }
     if (store.exprStrictAndNotOpen) {
         Dialog(onDismissRequest = {  }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).semantics { testTagsAsResourceId = true }) {

@@ -914,7 +914,7 @@ impl Card {
 
 /// The app's own dialog: its children over a dimmed screen while `shown:` is true.
 ///
-/// Attributes: `id`, `shown`, `on_dismiss`, `scrim`, `max_width`, `dismiss_outside`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`.
+/// Attributes: `id`, `shown`, `on_dismiss`, `scrim`, `max_width`, `sheet`, `dismiss_outside`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`.
 pub struct Modal;
 
 impl Modal {
@@ -938,6 +938,10 @@ impl Modal {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const max_width: Attribute = Attribute;
+    /// A bottom sheet: anchored to the bottom edge at its content's height, dragged down to dismiss (Material's ModalBottomSheet, a SwiftUI sheet). It needs `on_dismiss:` (or `dismiss_outside: false`), and takes no `scrim:` (the platform dims). Its `margin:` is the space inside it, none by default.
+    ///
+    /// Takes true or false.
+    pub const sheet: Attribute = Attribute;
     /// `false`: a tap outside does nothing. Default true.
     ///
     /// Takes true or false.

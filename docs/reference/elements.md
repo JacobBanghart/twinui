@@ -348,6 +348,7 @@ The app's own dialog: its children over a dimmed screen while `shown:` is true.
 | `on_dismiss` | an action | Back, or a tap outside, calls it. |
 | `scrim` | a color role, or `if … { a } else { b }` | A color dimming the screen (the platform's dimming without it). |
 | `max_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | The most the content takes. |
+| `sheet` | true or false | A bottom sheet: anchored to the bottom edge at its content's height, dragged down to dismiss (Material's ModalBottomSheet, a SwiftUI sheet). It needs `on_dismiss:` (or `dismiss_outside: false`), and takes no `scrim:` (the platform dims). Its `margin:` is the space inside it, none by default. |
 | `dismiss_outside` | true or false | `false`: a tap outside does nothing. Default true. |
 | `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides). |
 | `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |

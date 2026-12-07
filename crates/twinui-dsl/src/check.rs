@@ -528,7 +528,8 @@ pub enum Element {
     /// `scrim`: a theme color dimming the screen (the platform's own dimming without it);
     /// `max_width`: the most the content takes; `margin`: at least this much on each side;
     /// `dismiss_outside: false`: a tap outside does nothing (only back, or the content's own buttons).
-    Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<Color>, max_width: Option<Num>, margin: Edges, dismiss_outside: bool, children: Vec<Element> },
+    /// `sheet`: anchored to the bottom, dragged down to dismiss.
+    Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<Color>, max_width: Option<Num>, margin: Edges, dismiss_outside: bool, sheet: bool, children: Vec<Element> },
     /// A bar filled to `value` (an f64 field or method, 0 to 1) of its width: a progress bar.
     Progress { value: Ident, color: Option<Color>, track: Option<Color> },
     /// Children in rows that wrap (chips), each at its natural size.
@@ -3359,9 +3360,11 @@ impl<'a> Checker<'a> {
                 }
                 let mut a = args.read(self);
                 style = self.modifiers(&mut a);
-                // At least this far from the screen's sides, unless it says.
+                let sheet = a.flag("sheet");
+                // At least this far from the screen's sides, unless it says; a sheet's sides are
+                // the screen's.
                 let mut margin = std::mem::take(&mut style.margin);
-                if margin == Edges::default() {
+                if margin == Edges::default() && !sheet {
                     margin = Edges { start: Some(Chosen::Fixed(20.0)), end: Some(Chosen::Fixed(20.0)), ..Edges::default() };
                 }
                 let shown = match a.own("shown") {
@@ -3376,11 +3379,17 @@ impl<'a> Checker<'a> {
                 let scrim = a.color("scrim");
                 let max_width = a.number("max_width");
                 let dismiss_outside = a.flag_or("dismiss_outside", true);
+                if sheet && scrim.is_some() {
+                    self.error(node.kind.span(), "a sheet's dimming is the platform's: take `scrim:` off, or make it a Modal without `sheet:`");
+                }
+                if sheet && dismiss_outside && on_dismiss.is_none() {
+                    self.error(node.kind.span(), "a sheet is dragged down to dismiss it: give it `on_dismiss:` to set `shown:` false, or `dismiss_outside: false` to keep it up");
+                }
                 // A window of its own: it doesn't scroll with what's under it.
                 let scrolls = std::mem::take(&mut self.scrolls);
                 let children = self.children(node);
                 self.scrolls = scrolls;
-                Element::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, children }
+                Element::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, sheet, children }
             }
             "Progress" => {
                 let value = match args.positional.next().cloned() {

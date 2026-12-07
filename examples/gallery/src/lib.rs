@@ -29,6 +29,8 @@ twinui::screen! {
         scrolled: bool,
         open: bool,
         strict: bool,
+        /// The bottom sheet's up.
+        sheet_up: bool,
         role: String,
         photo: String,
         /// An https: address, for Image(url:).
@@ -94,8 +96,12 @@ twinui::screen! {
         fn show(&mut self) {
             self.open = true;
         }
+        fn show_sheet(&mut self) {
+            self.sheet_up = true;
+        }
         fn dismiss(&mut self) {
             self.open = false;
+            self.sheet_up = false;
         }
         /// A row one place up: a reorderable row's action for screen readers, which can't drag.
         fn raise(&mut self, index: u32) {
@@ -274,6 +280,7 @@ twinui::screen! {
             Button(t("gallery:plain"), action: rows, style: plain, label: t("gallery:open-rows"), id: "gallery-rows")
             Button("Destructive", action: dismiss, style: destructive, label: "Close")
             Button("Pickers and sliders", action: inputs, style: plain, id: "gallery-inputs")
+            Button("Bottom sheet", action: show_sheet, style: plain, id: "gallery-show-sheet")
 
             Caption(words: "Pictures")
             Row {
@@ -492,6 +499,10 @@ twinui::screen! {
             }
             Sheet(shown: strict && on, heading: t("gallery:sheet")) {
                 Button("Close", action: dismiss, id: "gallery-sheet-close")
+            }
+            Modal(shown: sheet_up, sheet: true, on_dismiss: dismiss, max_width: 640, margin: lg, id: "gallery-bottom-sheet") {
+                Text("A bottom sheet, dragged down to dismiss")
+                Button("Close", action: dismiss, id: "gallery-bottom-sheet-close")
             }
             Modal(shown: strict && !open, dismiss_outside: true) {
                 // A dialog is its own window, so a scroll in it doesn't nest in the screen's.

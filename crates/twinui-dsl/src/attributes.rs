@@ -117,6 +117,7 @@ pub const ATTRIBUTES: &[Attribute] = &[
     attr("on_dismiss", Action, &["Modal"], "Back, or a tap outside, calls it."),
     attr("scrim", Color, &["Modal"], "A color dimming the screen (the platform's dimming without it)."),
     attr("max_width", Number, &["Modal"], "The most the content takes."),
+    attr("sheet", Flag, &["Modal"], "A bottom sheet: anchored to the bottom edge at its content's height, dragged down to dismiss (Material's ModalBottomSheet, a SwiftUI sheet). It needs `on_dismiss:` (or `dismiss_outside: false`), and takes no `scrim:` (the platform dims). Its `margin:` is the space inside it, none by default."),
     attr("dismiss_outside", Flag, &["Modal"], "`false`: a tap outside does nothing. Default true."),
     attr("title", Label, &["Tab"], "What the tab bar says for the tab, under its icon. Required."),
     attr("icon", Own("an Icon's symbol name, or `if … { \"a\" } else { \"b\" }`"), &["Tab"], "The tab's icon: an SF Symbol name, Android's mapped Material icon. Required."),

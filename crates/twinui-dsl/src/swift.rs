@@ -867,7 +867,30 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
         }
         // In the layout, nothing: the screen draws it in its overlay.
         Kind::Modal { .. } if !e.in_overlay => {}
-        Kind::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, children } => {
+        Kind::Modal { shown, on_dismiss, max_width, margin, dismiss_outside, sheet: true, children, .. } => {
+            // SwiftUI's sheet at its content's height (TwinSheet.swift), from a view of no size:
+            // dragged down, it calls the dismissal, which sets `shown` false.
+            let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
+            code.line("Color.clear.frame(width: 0, height: 0)");
+            code.indent(|code| {
+                code.lambda(format!(".twinSheet(isPresented: {}, dismissOutside: {dismiss_outside}, onDismiss: {{ {dismiss} }}) {{", state(shown)), "", |code| {
+                    e.in_overlay = false;
+                    code.block("VStack(spacing: 0)", "", |code| each(e, code, children));
+                    e.in_overlay = true;
+                    code.indent(|code| {
+                        if let Some(width) = max_width {
+                            code.line(format!(".frame(maxWidth: {})", number(width)));
+                        }
+                        padding(code, margin);
+                        if let Some(id) = &style.id {
+                            code.line(".accessibilityElement(children: .contain)");
+                            code.line(format!(".accessibilityIdentifier({})", string(id)));
+                        }
+                    });
+                });
+            });
+        }
+        Kind::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, children, .. } => {
             // Over the screen, dimmed, as RN's transparent Modal.
             let shown = state(shown);
             let dismiss = on_dismiss.as_ref().map_or(String::new(), action);

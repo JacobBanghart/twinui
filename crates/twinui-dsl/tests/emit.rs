@@ -1702,3 +1702,23 @@ fn custom_actions_are_offered_by_name() {
         assert!(swift.contains(expected), "Swift lacks {expected}:\n{swift}");
     }
 }
+
+/// A sheet: Material's bottom sheet and SwiftUI's, both dismissed through the app's action.
+#[test]
+fn a_sheet_is_the_platforms_bottom_sheet() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { up: bool }
+            impl S { fn hide(&mut self) { self.up = false; } }
+            view { Column { Modal(shown: up, sheet: true, on_dismiss: hide, margin: 16) { Text("Details") } } }
+        },
+        None,
+    )
+    .unwrap();
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
+    assert!(kotlin.contains("dev.twinui.runtime.TwinSheet(onDismiss = { store.model.hide() }, dismissOutside = true) {"), "{kotlin}");
+    assert!(!kotlin.contains("Dialog("), "a sheet isn't a dialog:\n{kotlin}");
+    let swift = twinui_dsl::swift::emit(&screen);
+    assert!(swift.contains(".twinSheet(isPresented: store.up, dismissOutside: true, onDismiss: { store.model.hide() }) {"), "{swift}");
+}

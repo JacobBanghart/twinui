@@ -24,6 +24,7 @@ final class GalleryStore {
     private(set) var scrolled: Bool
     private(set) var open: Bool
     private(set) var strict: Bool
+    private(set) var sheetUp: Bool
     private(set) var photo: String
     private(set) var avatar: String
     private(set) var symbol: String
@@ -87,6 +88,7 @@ final class GalleryStore {
         scrolled = model.scrolled()
         open = model.open()
         strict = model.strict()
+        sheetUp = model.sheetUp()
         photo = model.photo()
         avatar = model.avatar()
         symbol = model.symbol()
@@ -164,6 +166,9 @@ final class GalleryStore {
             case "strict":
                 let strict = model.strict()
                 if strict != self.strict { self.strict = strict }
+            case "sheet_up":
+                let sheetUp = model.sheetUp()
+                if sheetUp != self.sheetUp { self.sheetUp = sheetUp }
             case "photo":
                 let photo = model.photo()
                 if photo != self.photo { self.photo = photo }
@@ -771,6 +776,16 @@ struct GalleryScreen: View {
                 }
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("gallery-inputs")
+                Button {
+                    store.model.showSheet()
+                } label: {
+                    Text("Bottom sheet")
+                        .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
+                }
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("gallery-show-sheet")
                 Text("Pictures")
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
@@ -1611,6 +1626,24 @@ struct GalleryScreen: View {
                             .accessibilityIdentifier("gallery-sheet-close")
                     }
                 )
+                Color.clear.frame(width: 0, height: 0)
+                    .twinSheet(isPresented: store.sheetUp, dismissOutside: true, onDismiss: { store.model.dismiss() }) {
+                        VStack(spacing: 0) {
+                            Text("A bottom sheet, dragged down to dismiss")
+                            Button {
+                                store.model.dismiss()
+                            } label: {
+                                Text("Close")
+                                    .twinFont(Tokens.label)
+                            }
+                                .buttonStyle(.borderedProminent)
+                                .accessibilityIdentifier("gallery-bottom-sheet-close")
+                        }
+                            .frame(maxWidth: 640)
+                            .padding(16)
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("gallery-bottom-sheet")
+                    }
                 if store.exprStrictAndNotOpen {
                     ZStack {
                         Color.black.opacity(0.5).ignoresSafeArea().onTapGesture {  }
