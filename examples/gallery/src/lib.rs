@@ -278,6 +278,12 @@ twinui::screen! {
                 Image(asset: "swatch.png", label: t("gallery:swatch"), shape: rounded)
                 Image(asset: "swatch.png", decorative: true, shape: circle)
             }
+            Row(gap: sm) {
+                Icon("lightbulb.fill", decorative: true)
+                Icon("tshirt.fill", decorative: true)
+                Icon("doc.text.fill", decorative: true)
+                Icon("bell.fill", decorative: true)
+            }
             Row {
                 Image(url: avatar, placeholder: "person.circle", failure: "exclamationmark.triangle.fill", label: "Avatar", size: 56, shape: circle, id: "gallery-url-image")
                 Image(url: avatar, placeholder: "swatch.png", label: t("gallery:avatar"), shape: rounded, background: card_border)

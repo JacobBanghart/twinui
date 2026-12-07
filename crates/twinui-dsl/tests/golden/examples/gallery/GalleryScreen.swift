@@ -815,6 +815,28 @@ struct GalleryScreen: View {
                         .accessibilityHidden(true)
                 }
                 HStack(spacing: 8) {
+                    Image(systemName: "lightbulb.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
+                        .accessibilityHidden(true)
+                    Image(systemName: "tshirt.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
+                        .accessibilityHidden(true)
+                    Image(systemName: "doc.text.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
+                        .accessibilityHidden(true)
+                    Image(systemName: "bell.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
+                        .accessibilityHidden(true)
+                }
+                HStack(spacing: 8) {
                     TwinRemoteImage(url: store.avatar, size: 56, shape: Circle(), label: "Avatar", placeholder: .symbol("person.circle", nil), failure: .symbol("exclamationmark.triangle.fill", nil))
                         .accessibilityIdentifier("gallery-url-image")
                     TwinRemoteImage(url: store.avatar, size: 48, shape: RoundedRectangle(cornerRadius: 12), label: translated("gallery:avatar"), placeholder: .asset("twin_asset_swatch"))

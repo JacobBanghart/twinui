@@ -1178,6 +1178,7 @@ pub const EXTENDED_ICONS: &[(&str, &str)] = &[
     ("cross.fill", "Filled.LocalHospital"),
     ("cup.and.saucer.fill", "Filled.LocalCafe"),
     ("doc.on.clipboard.fill", "Filled.ContentPaste"),
+    ("doc.text.fill", "Filled.Description"),
     ("drop.fill", "Filled.WaterDrop"),
     ("eye.fill", "Filled.Visibility"),
     ("figure.walk", "AutoMirrored.Filled.DirectionsWalk"),
@@ -1186,6 +1187,7 @@ pub const EXTENDED_ICONS: &[(&str, &str)] = &[
     ("fork.knife", "Filled.Restaurant"),
     ("gift.fill", "Filled.CardGiftcard"),
     ("globe", "Filled.Language"),
+    ("lightbulb.fill", "Filled.Lightbulb"),
     ("link", "Filled.Link"),
     ("mappin.and.ellipse", "Filled.PinDrop"),
     ("moon.fill", "Filled.DarkMode"),
@@ -1201,6 +1203,8 @@ pub const EXTENDED_ICONS: &[(&str, &str)] = &[
     ("sun.max.fill", "Filled.WbSunny"),
     ("tag.fill", "Filled.LocalOffer"),
     ("ticket.fill", "Filled.ConfirmationNumber"),
+    // Material has no shirt; its clothing icon is a hanger.
+    ("tshirt.fill", "Filled.Checkroom"),
     ("wrench.fill", "Filled.Build"),
 ];
 
@@ -1230,6 +1234,7 @@ pub const ICONS: &[(&str, &str)] = &[
     ("mappin", "Filled.Place"),
     ("location.fill", "Filled.LocationOn"),
     ("bell", "Filled.Notifications"),
+    ("bell.fill", "Filled.Notifications"),
     ("house", "Filled.Home"),
     ("magnifyingglass", "Filled.Search"),
     ("star.fill", "Filled.Star"),

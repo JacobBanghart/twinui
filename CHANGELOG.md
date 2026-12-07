@@ -19,6 +19,7 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
 - **twinui-photos:** `PhotosPlatform::pick` takes a `PickOptions` too: a test fake adds the
   parameter.
 - **twinui-contacts:** `ContactsPlatform` gains `pick_phone`: a test fake implements it.
+- **twinui-haptics:** `Haptic` has a new variant, `Tap`: a `match` on it adds the arm.
 - **twinui-notifications:** `NotificationsPlatform` gains `open_settings`, `cancel_legacy`,
   `delete_channel` and `watch_extras`: a test fake implements them.
 
@@ -75,6 +76,11 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
   `for` and `if` go around Spans, so a list of parts from Rust shows with its blanks highlighted.
   It wraps as one and screen readers read it as one: Compose's `AnnotatedString`, SwiftUI's
   Texts joined (the runtime's `twinHighlighted` for a background).
+
+- **Icons:** `lightbulb.fill`, `tshirt.fill` (Material's hanger, `Checkroom`: it has no shirt),
+  `doc.text.fill` and `bell.fill`.
+- **twinui-haptics:** `Haptic::Tap`, a light tap: iOS's light impact, Android's view click
+  haptic.
 
 ### Generated code
 

@@ -475,6 +475,7 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "mappin" -> Icons.Filled.Place
     "location.fill" -> Icons.Filled.LocationOn
     "bell" -> Icons.Filled.Notifications
+    "bell.fill" -> Icons.Filled.Notifications
     "house" -> Icons.Filled.Home
     "magnifyingglass" -> Icons.Filled.Search
     "star.fill" -> Icons.Filled.Star
@@ -496,6 +497,7 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "cross.fill" -> Icons.Filled.LocalHospital
     "cup.and.saucer.fill" -> Icons.Filled.LocalCafe
     "doc.on.clipboard.fill" -> Icons.Filled.ContentPaste
+    "doc.text.fill" -> Icons.Filled.Description
     "drop.fill" -> Icons.Filled.WaterDrop
     "eye.fill" -> Icons.Filled.Visibility
     "figure.walk" -> Icons.AutoMirrored.Filled.DirectionsWalk
@@ -504,6 +506,7 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "fork.knife" -> Icons.Filled.Restaurant
     "gift.fill" -> Icons.Filled.CardGiftcard
     "globe" -> Icons.Filled.Language
+    "lightbulb.fill" -> Icons.Filled.Lightbulb
     "link" -> Icons.Filled.Link
     "mappin.and.ellipse" -> Icons.Filled.PinDrop
     "moon.fill" -> Icons.Filled.DarkMode
@@ -519,6 +522,7 @@ private fun twinIcon(name: String): androidx.compose.ui.graphics.vector.ImageVec
     "sun.max.fill" -> Icons.Filled.WbSunny
     "tag.fill" -> Icons.Filled.LocalOffer
     "ticket.fill" -> Icons.Filled.ConfirmationNumber
+    "tshirt.fill" -> Icons.Filled.Checkroom
     "wrench.fill" -> Icons.Filled.Build
     else -> Icons.Filled.Info
 }
@@ -1505,6 +1509,32 @@ private fun ColumnScope.GalleryPart15(store: GalleryStore) {
         modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
     GalleryPart2(store)
+    Row(
+        modifier = Modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TwinIcon(
+            imageVector = Icons.Filled.Lightbulb,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+        )
+        TwinIcon(
+            imageVector = Icons.Filled.Checkroom,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+        )
+        TwinIcon(
+            imageVector = Icons.Filled.Description,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+        )
+        TwinIcon(
+            imageVector = Icons.Filled.Notifications,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+        )
+    }
     Row(
         modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
