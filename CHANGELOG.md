@@ -8,6 +8,8 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-07
+
 ### Breaking
 
 - **iOS: iPhone only by default.** The generated project writes `TARGETED_DEVICE_FAMILY`; it's
