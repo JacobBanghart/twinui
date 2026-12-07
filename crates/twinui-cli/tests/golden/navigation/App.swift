@@ -8,7 +8,7 @@ struct TwinApp: App {
         TwinPlatform.start(backup: false)
         TwinDialogs.install()
         start()
-        TwinNavigation.shared.start(root: "Main", tabs: ["Main": ["Inbox", "People", "Settings"]], saved: TwinNavigation.takeSaved())
+        TwinSaved.restore(); TwinNavigation.shared.start(root: "Main", tabs: ["Main": ["Inbox", "People", "Settings"]], saved: TwinNavigation.takeSaved())
     }
 
     var body: some Scene {
@@ -28,15 +28,15 @@ struct TwinNavRoot: View {
     /// transition (a fade from the launch screen) at an app's first frame, so the stack and the
     /// first screen are built while it runs rather than before it starts.
     @State private var started = false
-    /// For twinui.toml `restore-navigation`: the navigation waits in a file while the app is in
-    /// the background, for a launch after iOS ends it there.
+    /// The screens' `#[saved]` fields (and with twinui.toml `restore-navigation`, the navigation)
+    /// wait in a file while the app is in the background, for a launch after iOS ends it there.
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         if started {
             root
-            .onChange(of: scenePhase) { _, phase in navigation.scene(phase) }
+            .onChange(of: scenePhase) { _, phase in TwinSaved.scene(phase); navigation.scene(phase) }
             .onChange(of: colorScheme) { TwinPlatform.changed() }
             // The run loop's next turn is after the first screen's first frame.
             .onAppear { DispatchQueue.main.async { TwinPlatform.firstScreenDrawn() } }

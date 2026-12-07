@@ -247,12 +247,12 @@ impl Style {
 impl Style {
     /// What its modifiers weigh: see [`Node::weight`].
     fn weight(&self) -> usize {
-        let Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled, dimmed, opacity, action, label, value, heading, checked, padding } = self;
+        let Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled, dimmed, opacity, action, label, value, actions, heading, checked, padding } = self;
         let sides = |edges: &Edges| if edges.sides().iter().any(Option::is_some) { 22 } else { 0 };
         let set = [frame.is_some(), width.is_some(), height.is_some(), min_width.is_some(), min_height.is_some(), id.is_some(), opacity.is_some(), enabled.is_some(), dimmed.is_some()].iter().filter(|&&b| b).count();
         let shaped = [shadow.is_some(), radius.is_some(), background.is_some(), progress.is_some(), edge.is_some()].iter().filter(|&&b| b).count();
         let tap = if action.is_some() { 64 } else { 0 } + if label.is_some() { 48 } else { 0 };
-        let read = [value.is_some(), *heading, checked.is_some()].iter().filter(|&&b| b).count() * 32;
+        let read = [value.is_some(), *heading, checked.is_some()].iter().filter(|&&b| b).count() * 32 + actions.len() * 64;
         sides(margin) + sides(padding) + 16 * set + 26 * shaped + tap + read
     }
 }
@@ -335,6 +335,7 @@ pub struct Style {
     pub action: Option<ActionRef>,
     pub label: Option<TextSource>,
     pub value: Option<TextSource>,
+    pub actions: Vec<(TextSource, ActionRef)>,
     pub heading: bool,
     pub checked: Option<Test>,
     pub padding: Edges,
@@ -343,9 +344,9 @@ pub struct Style {
 impl Style {
     /// Every field by name, so a new one doesn't compile until it's here.
     fn of(modifiers: &Modifiers) -> Style {
-        let Modifiers { id, margin, fill: _, hug: _, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, value, heading, checked, padding } = modifiers.clone();
+        let Modifiers { id, margin, fill: _, hug: _, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, value, actions, heading, checked, padding } = modifiers.clone();
         let edge = border.and_then(|color| Edge::drawn(color, border_width, dashed));
-        Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled, dimmed, opacity, action, label, value, heading, checked, padding }
+        Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled, dimmed, opacity, action, label, value, actions, heading, checked, padding }
     }
 
     /// The same without its padding: what goes around a scroll's content, or into a field's.
@@ -404,9 +405,10 @@ pub struct Branch {
 pub enum Kind {
     Column { gap: Num, center: bool, children: Vec<Node> },
     /// `rule`: a Divider runs down it, stretching to the row's height.
-    Row { gap: Num, center: bool, top: bool, rule: bool, children: Vec<Node> },
+    /// `stacked`: with `stacks: true`, the children again as a Column's, for when they don't fit.
+    Row { gap: Num, center: bool, top: bool, rule: bool, children: Vec<Node>, stacked: Option<Vec<Node>> },
     Box { align: BoxAlign, children: Vec<Node> },
-    Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<Color>, max_width: Option<Num>, margin: Edges, dismiss_outside: bool, children: Vec<Node> },
+    Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<Color>, max_width: Option<Num>, margin: Edges, dismiss_outside: bool, sheet: bool, children: Vec<Node> },
     Progress { value: Ident, color: Color, track: Option<Color> },
     Flow { gap: Num, children: Vec<Node> },
     /// `runs`: its words in runs of their own looks, `source` empty.
@@ -455,7 +457,8 @@ impl Kind {
     /// children (its body is in its [`Function`]).
     pub fn children(&self) -> Vec<&Node> {
         match self {
-            Kind::Column { children, .. } | Kind::Row { children, .. } | Kind::Box { children, .. } | Kind::Modal { children, .. } | Kind::Flow { children, .. } | Kind::Scroll { children, .. } | Kind::For { children, .. } => children.iter().collect(),
+            Kind::Row { children, stacked, .. } => children.iter().chain(stacked.iter().flatten()).collect(),
+            Kind::Column { children, .. } | Kind::Box { children, .. } | Kind::Modal { children, .. } | Kind::Flow { children, .. } | Kind::Scroll { children, .. } | Kind::For { children, .. } => children.iter().collect(),
             Kind::If { then, otherwise, .. } => then.nodes.iter().chain(&otherwise.nodes).collect(),
             Kind::List { header, children, .. } => header.iter().chain(children).collect(),
             Kind::Use { slots, .. } => slots.iter().flatten().collect(),
@@ -741,9 +744,13 @@ impl Reads {
 
     /// Every field by name, so a new one doesn't compile until it's thought about.
     fn style(&mut self, style: &Style) {
-        let Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled: _, dimmed: _, opacity, action, label, value, heading: _, checked, padding } = style;
+        let Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled: _, dimmed: _, opacity, action, label, value, actions, heading: _, checked, padding } = style;
         id.iter().chain(label).chain(value).for_each(|words| self.words(words));
         checked.iter().for_each(|test| self.test(test));
+        for (name, action) in actions {
+            self.words(name);
+            self.action(action);
+        }
         self.edges(margin);
         self.edges(padding);
         [frame, width, height, min_width, min_height, shadow, radius, opacity].into_iter().flatten().for_each(|n| self.chosen(n));
@@ -946,18 +953,21 @@ impl Lowering<'_> {
             // [`Self::node`] took it off.
             Element::Styled { inner, .. } => self.kind(inner, parent),
             Element::Column { gap, center, children } => Kind::Column { gap: gap.clone(), center: *center, children: self.nodes(children, Parent::Column) },
-            Element::Row { gap, center, top, children } => {
+            Element::Row { gap, center, top, stacks, children } => {
                 let rule = children.iter().any(|c| matches!(c.untagged(), Element::Divider { .. }));
-                Kind::Row { gap: gap.clone(), center: *center, top: *top, rule, children: self.nodes(children, Parent::Row) }
+                let row = self.nodes(children, Parent::Row);
+                let stacked = stacks.then(|| self.nodes(children, Parent::Column));
+                Kind::Row { gap: gap.clone(), center: *center, top: *top, rule, children: row, stacked }
             }
             Element::Box { align, children } => Kind::Box { align: *align, children: self.nodes(children, Parent::Box) },
-            Element::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, children } => Kind::Modal {
+            Element::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, sheet, children } => Kind::Modal {
                 shown: shown.clone(),
                 on_dismiss: on_dismiss.clone(),
                 scrim: scrim.clone(),
                 max_width: max_width.clone(),
                 margin: margin.clone(),
                 dismiss_outside: *dismiss_outside,
+                sheet: *sheet,
                 children: self.nodes(children, Parent::Column),
             },
             Element::Progress { value, color, track } => Kind::Progress { value: value.clone(), color: color.clone().unwrap_or(Chosen::Fixed(PLATFORM_ACCENT.into())), track: track.clone() },

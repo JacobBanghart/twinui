@@ -10,7 +10,7 @@ pub struct Attribute;
 
 /// Children top to bottom (SwiftUI `VStack`, Compose `Column`).
 ///
-/// Attributes: `id`, `gap`, `align`, `progress`, `progress_color`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
+/// Attributes: `id`, `gap`, `align`, `progress`, `progress_color`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `actions`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Column;
 
 impl Column {
@@ -122,6 +122,10 @@ impl Column {
     ///
     /// Takes words or a String binding.
     pub const value: Attribute = Attribute;
+    /// Actions TalkBack and VoiceOver offer on it by name, besides a tap: `actions: [("Move up", up(index)), ("Move down", down(index))]` on a row only dragged otherwise.
+    ///
+    /// Takes `[(words, action), …]`.
+    pub const actions: Attribute = Attribute;
     /// Read as a heading: TalkBack and VoiceOver can jump from heading to heading.
     ///
     /// Takes true or false.
@@ -170,7 +174,7 @@ impl Column {
 
 /// Children side by side, centered vertically (SwiftUI `HStack`, Compose `Row`).
 ///
-/// Attributes: `id`, `gap`, `align`, `justify`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
+/// Attributes: `id`, `gap`, `align`, `stacks`, `justify`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `actions`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Row;
 
 impl Row {
@@ -186,6 +190,10 @@ impl Row {
     ///
     /// Takes top.
     pub const align: Attribute = Attribute;
+    /// When its children don't fit side by side at their natural widths (large text, a narrow phone), they stack: a column, with the same gap, at the leading edge (centered with `justify: center`). Compose measures the row's natural width; SwiftUI's ViewThatFits.
+    ///
+    /// Takes true or false.
+    pub const stacks: Attribute = Attribute;
     /// Along the row: `center`: the children centered in its width. Default start.
     ///
     /// Takes start | center.
@@ -278,6 +286,10 @@ impl Row {
     ///
     /// Takes words or a String binding.
     pub const value: Attribute = Attribute;
+    /// Actions TalkBack and VoiceOver offer on it by name, besides a tap: `actions: [("Move up", up(index)), ("Move down", down(index))]` on a row only dragged otherwise.
+    ///
+    /// Takes `[(words, action), …]`.
+    pub const actions: Attribute = Attribute;
     /// Read as a heading: TalkBack and VoiceOver can jump from heading to heading.
     ///
     /// Takes true or false.
@@ -326,7 +338,7 @@ impl Row {
 
 /// Children layered on each other, each at its natural size (SwiftUI `ZStack`, Compose `Box`). Without children, a shape: a dot, a knob.
 ///
-/// Attributes: `id`, `align`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
+/// Attributes: `id`, `align`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `actions`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Box;
 
 impl Box {
@@ -426,6 +438,10 @@ impl Box {
     ///
     /// Takes words or a String binding.
     pub const value: Attribute = Attribute;
+    /// Actions TalkBack and VoiceOver offer on it by name, besides a tap: `actions: [("Move up", up(index)), ("Move down", down(index))]` on a row only dragged otherwise.
+    ///
+    /// Takes `[(words, action), …]`.
+    pub const actions: Attribute = Attribute;
     /// Read as a heading: TalkBack and VoiceOver can jump from heading to heading.
     ///
     /// Takes true or false.
@@ -474,7 +490,7 @@ impl Box {
 
 /// Children in rows that wrap (chips), each at its natural size.
 ///
-/// Attributes: `id`, `gap`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
+/// Attributes: `id`, `gap`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `height`, `min_width`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `actions`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Flow;
 
 impl Flow {
@@ -566,6 +582,10 @@ impl Flow {
     ///
     /// Takes words or a String binding.
     pub const value: Attribute = Attribute;
+    /// Actions TalkBack and VoiceOver offer on it by name, besides a tap: `actions: [("Move up", up(index)), ("Move down", down(index))]` on a row only dragged otherwise.
+    ///
+    /// Takes `[(words, action), …]`.
+    pub const actions: Attribute = Attribute;
     /// Read as a heading: TalkBack and VoiceOver can jump from heading to heading.
     ///
     /// Takes true or false.
@@ -734,7 +754,7 @@ impl Scroll {
 
 /// `Column(look: card, …)`: a rounded column on the theme's surface, edged unless it names its own fill, filling across, flush, 16 inside. The `card` look goes on anything: `Row(look: card)`, `Text(look: card)`. `[look.card]` in theme.toml adds to it.
 ///
-/// Attributes: `id`, `gap`, `align`, `progress`, `progress_color`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
+/// Attributes: `id`, `gap`, `align`, `progress`, `progress_color`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `actions`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Card;
 
 impl Card {
@@ -846,6 +866,10 @@ impl Card {
     ///
     /// Takes words or a String binding.
     pub const value: Attribute = Attribute;
+    /// Actions TalkBack and VoiceOver offer on it by name, besides a tap: `actions: [("Move up", up(index)), ("Move down", down(index))]` on a row only dragged otherwise.
+    ///
+    /// Takes `[(words, action), …]`.
+    pub const actions: Attribute = Attribute;
     /// Read as a heading: TalkBack and VoiceOver can jump from heading to heading.
     ///
     /// Takes true or false.
@@ -894,7 +918,7 @@ impl Card {
 
 /// The app's own dialog: its children over a dimmed screen while `shown:` is true.
 ///
-/// Attributes: `id`, `shown`, `on_dismiss`, `scrim`, `max_width`, `dismiss_outside`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`.
+/// Attributes: `id`, `shown`, `on_dismiss`, `scrim`, `max_width`, `sheet`, `dismiss_outside`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`.
 pub struct Modal;
 
 impl Modal {
@@ -918,6 +942,10 @@ impl Modal {
     ///
     /// Takes a number, a spacing/radius token, `if … { a } else { b }`, or an expression.
     pub const max_width: Attribute = Attribute;
+    /// A bottom sheet: anchored to the bottom edge at its content's height, dragged down to dismiss (Material's ModalBottomSheet, a SwiftUI sheet). It needs `on_dismiss:` (or `dismiss_outside: false`), and takes no `scrim:` (the platform dims). Its `margin:` is the space inside it, none by default.
+    ///
+    /// Takes true or false.
+    pub const sheet: Attribute = Attribute;
     /// `false`: a tap outside does nothing. Default true.
     ///
     /// Takes true or false.
@@ -956,7 +984,7 @@ impl Modal {
 ///
 /// First, unnamed: the text.
 ///
-/// Attributes: `id`, `align`, `style`, `color`, `weight`, `upper`, `lines`, `tracking`, `italic`, `strike`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
+/// Attributes: `id`, `align`, `style`, `color`, `weight`, `upper`, `lines`, `tracking`, `italic`, `strike`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `actions`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Text;
 
 impl Text {
@@ -1088,6 +1116,10 @@ impl Text {
     ///
     /// Takes words or a String binding.
     pub const value: Attribute = Attribute;
+    /// Actions TalkBack and VoiceOver offer on it by name, besides a tap: `actions: [("Move up", up(index)), ("Move down", down(index))]` on a row only dragged otherwise.
+    ///
+    /// Takes `[(words, action), …]`.
+    pub const actions: Attribute = Attribute;
     /// Read as a heading: TalkBack and VoiceOver can jump from heading to heading.
     ///
     /// Takes true or false.

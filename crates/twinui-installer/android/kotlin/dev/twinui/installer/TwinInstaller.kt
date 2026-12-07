@@ -58,7 +58,7 @@ object TwinInstaller {
             val installer = application.packageManager.packageInstaller
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
             if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
-            params.setInstallReason(PackageManager.INSTALL_REASON_USER)
+            if (Build.VERSION.SDK_INT >= 26) params.setInstallReason(PackageManager.INSTALL_REASON_USER)
             params.setSize(apk.length())
             val session = installer.createSession(params)
             installer.openSession(session).use { s ->
@@ -75,10 +75,16 @@ object TwinInstaller {
             Log.i(TAG, "session $session committed for ${apk.name}")
         }
 
-        override fun canInstall(): Boolean = application.packageManager.canRequestPackageInstalls()
+        // Below Android 8, one switch for every app: "Unknown sources", in Security.
+        @Suppress("DEPRECATION")
+        override fun canInstall(): Boolean =
+            if (Build.VERSION.SDK_INT >= 26) application.packageManager.canRequestPackageInstalls()
+            else Settings.Secure.getInt(application.contentResolver, Settings.Secure.INSTALL_NON_MARKET_APPS, 0) == 1
 
         override fun openInstallSettings(): Boolean = runCatching {
-            val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${application.packageName}"))
+            val intent =
+                if (Build.VERSION.SDK_INT >= 26) Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${application.packageName}"))
+                else Intent(Settings.ACTION_SECURITY_SETTINGS)
             val from: Context = TwinRuntime.activity ?: application.also { intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
             from.startActivity(intent)
         }.isSuccess

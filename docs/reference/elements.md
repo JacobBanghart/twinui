@@ -120,6 +120,7 @@ Children top to bottom (SwiftUI `VStack`, Compose `Column`).
 | `action` | an action | Tapping calls it; it's read as one element, as a button. |
 | `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
 | `value` | words or a String binding | What it's at, read after its words: a checked row's "Done", a tally's "3 of 5". |
+| `actions` | `[(words, action), …]` | Actions TalkBack and VoiceOver offer on it by name, besides a tap: `actions: [("Move up", up(index)), ("Move down", down(index))]` on a row only dragged otherwise. |
 | `heading` | true or false | Read as a heading: TalkBack and VoiceOver can jump from heading to heading. |
 | `checked` | a bool field or method, or the row item's (`item.done`) | A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state ("Done", "Not done") instead of the platform's. |
 | `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
@@ -140,6 +141,7 @@ Children side by side, centered vertically (SwiftUI `HStack`, Compose `Row`).
 |---|---|---|
 | `gap` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | The gap between children. Default 8; the `card` look's is 0. |
 | `align` | top | Across the row: `top`; the middle without it. (`align: center` is an error: to center along the row, `justify: center`.) |
+| `stacks` | true or false | When its children don't fit side by side at their natural widths (large text, a narrow phone), they stack: a column, with the same gap, at the leading edge (centered with `justify: center`). Compose measures the row's natural width; SwiftUI's ViewThatFits. |
 | `justify` | start \| center | Along the row: `center`: the children centered in its width. Default start. |
 | `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides). |
 | `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
@@ -163,6 +165,7 @@ Children side by side, centered vertically (SwiftUI `HStack`, Compose `Row`).
 | `action` | an action | Tapping calls it; it's read as one element, as a button. |
 | `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
 | `value` | words or a String binding | What it's at, read after its words: a checked row's "Done", a tally's "3 of 5". |
+| `actions` | `[(words, action), …]` | Actions TalkBack and VoiceOver offer on it by name, besides a tap: `actions: [("Move up", up(index)), ("Move down", down(index))]` on a row only dragged otherwise. |
 | `heading` | true or false | Read as a heading: TalkBack and VoiceOver can jump from heading to heading. |
 | `checked` | a bool field or method, or the row item's (`item.done`) | A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state ("Done", "Not done") instead of the platform's. |
 | `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
@@ -204,6 +207,7 @@ Children layered on each other, each at its natural size (SwiftUI `ZStack`, Comp
 | `action` | an action | Tapping calls it; it's read as one element, as a button. |
 | `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
 | `value` | words or a String binding | What it's at, read after its words: a checked row's "Done", a tally's "3 of 5". |
+| `actions` | `[(words, action), …]` | Actions TalkBack and VoiceOver offer on it by name, besides a tap: `actions: [("Move up", up(index)), ("Move down", down(index))]` on a row only dragged otherwise. |
 | `heading` | true or false | Read as a heading: TalkBack and VoiceOver can jump from heading to heading. |
 | `checked` | a bool field or method, or the row item's (`item.done`) | A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state ("Done", "Not done") instead of the platform's. |
 | `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
@@ -243,6 +247,7 @@ Children in rows that wrap (chips), each at its natural size.
 | `action` | an action | Tapping calls it; it's read as one element, as a button. |
 | `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
 | `value` | words or a String binding | What it's at, read after its words: a checked row's "Done", a tally's "3 of 5". |
+| `actions` | `[(words, action), …]` | Actions TalkBack and VoiceOver offer on it by name, besides a tap: `actions: [("Move up", up(index)), ("Move down", down(index))]` on a row only dragged otherwise. |
 | `heading` | true or false | Read as a heading: TalkBack and VoiceOver can jump from heading to heading. |
 | `checked` | a bool field or method, or the row item's (`item.done`) | A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state ("Done", "Not done") instead of the platform's. |
 | `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
@@ -321,6 +326,7 @@ A vertically scrolling column.
 | `action` | an action | Tapping calls it; it's read as one element, as a button. |
 | `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
 | `value` | words or a String binding | What it's at, read after its words: a checked row's "Done", a tally's "3 of 5". |
+| `actions` | `[(words, action), …]` | Actions TalkBack and VoiceOver offer on it by name, besides a tap: `actions: [("Move up", up(index)), ("Move down", down(index))]` on a row only dragged otherwise. |
 | `heading` | true or false | Read as a heading: TalkBack and VoiceOver can jump from heading to heading. |
 | `checked` | a bool field or method, or the row item's (`item.done`) | A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state ("Done", "Not done") instead of the platform's. |
 | `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
@@ -343,6 +349,7 @@ The app's own dialog: its children over a dimmed screen while `shown:` is true.
 | `on_dismiss` | an action | Back, or a tap outside, calls it. |
 | `scrim` | a color role, or `if … { a } else { b }` | A color dimming the screen (the platform's dimming without it). |
 | `max_width` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | The most the content takes. |
+| `sheet` | true or false | A bottom sheet: anchored to the bottom edge at its content's height, dragged down to dismiss (Material's ModalBottomSheet, a SwiftUI sheet). It needs `on_dismiss:` (or `dismiss_outside: false`), and takes no `scrim:` (the platform dims). Its `margin:` is the space inside it, none by default. |
 | `dismiss_outside` | true or false | `false`: a tap outside does nothing. Default true. |
 | `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides). |
 | `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |
@@ -391,6 +398,7 @@ First, unnamed: the text.
 | `action` | an action | Tapping calls it; it's read as one element, as a button. |
 | `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
 | `value` | words or a String binding | What it's at, read after its words: a checked row's "Done", a tally's "3 of 5". |
+| `actions` | `[(words, action), …]` | Actions TalkBack and VoiceOver offer on it by name, besides a tap: `actions: [("Move up", up(index)), ("Move down", down(index))]` on a row only dragged otherwise. |
 | `heading` | true or false | Read as a heading: TalkBack and VoiceOver can jump from heading to heading. |
 | `checked` | a bool field or method, or the row item's (`item.done`) | A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state ("Done", "Not done") instead of the platform's. |
 | `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |

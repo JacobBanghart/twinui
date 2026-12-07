@@ -21,14 +21,21 @@ pub fn start() {
 twinui::screen! {
     /// Every element but List (a List can't be inside a Scroll; Rows has it).
     pub struct Gallery {
+        /// `#[saved]`: what was typed and counted comes back after the OS ends the app in the
+        /// background (twinui::saved).
+        #[saved]
         name: String,
+        #[saved]
         nickname: Option<String>,
+        #[saved]
         count: i32,
         ratio: f64,
         on: bool,
         scrolled: bool,
         open: bool,
         strict: bool,
+        /// The bottom sheet's up.
+        sheet_up: bool,
         role: String,
         photo: String,
         /// An https: address, for Image(url:).
@@ -64,8 +71,11 @@ twinui::screen! {
 
     impl Gallery {
         fn appeared(&mut self) {
-            if self.tiles.is_empty() {
+            // In a new process the #[saved] fields are back before this runs: keep them.
+            if self.name.is_empty() {
                 self.name = "Gallery".into();
+            }
+            if self.tiles.is_empty() {
                 self.symbol = "star.fill".into();
                 self.avatar = "https://avatars.githubusercontent.com/u/1?s=112".into();
                 self.tag = "gallery-bound-id".into();
@@ -94,8 +104,18 @@ twinui::screen! {
         fn show(&mut self) {
             self.open = true;
         }
+        fn show_sheet(&mut self) {
+            self.sheet_up = true;
+        }
         fn dismiss(&mut self) {
             self.open = false;
+            self.sheet_up = false;
+        }
+        /// A row one place up: a reorderable row's action for screen readers, which can't drag.
+        fn raise(&mut self, index: u32) {
+            if index > 0 {
+                self.moved(index, index - 1);
+            }
         }
         fn check(&mut self, index: u32) {
             if let Some(tile) = self.tiles.get_mut(index as usize) {
@@ -208,6 +228,16 @@ twinui::screen! {
                 Divider(color: muted, thickness: 2, id: "gallery-vertical-rule")
             }
             Row(gap: 0, justify: center) { Text("Centered") }
+            // `stacks`: side by side when that fits at natural widths, else a column.
+            Row(gap: sm, stacks: true, id: "gallery-fits") {
+                Text("Fits", id: "gallery-fits-first")
+                Text("beside", id: "gallery-fits-second")
+            }
+            Row(gap: md, stacks: true, justify: center, id: "gallery-stacks") {
+                Text("A label far too long to share a phone's row with what comes after it", id: "gallery-stacks-first")
+                Divider()
+                Button("Its action, also long", action: submit, style: plain, id: "gallery-stacks-second")
+            }
             // A Spacer takes a share only where space is shared out.
             Box { Spacer() }
             Flow(width: 120) { Text("A fixed width") Spacer() }
@@ -268,6 +298,7 @@ twinui::screen! {
             Button(t("gallery:plain"), action: rows, style: plain, label: t("gallery:open-rows"), id: "gallery-rows")
             Button("Destructive", action: dismiss, style: destructive, label: "Close")
             Button("Pickers and sliders", action: inputs, style: plain, id: "gallery-inputs")
+            Button("Bottom sheet", action: show_sheet, style: plain, id: "gallery-show-sheet")
 
             Caption(words: "Pictures")
             Row {
@@ -283,6 +314,10 @@ twinui::screen! {
                 Icon("tshirt.fill", decorative: true)
                 Icon("doc.text.fill", decorative: true)
                 Icon("bell.fill", decorative: true)
+                Icon("mappin.and.ellipse", decorative: true)
+                Icon("timer", decorative: true)
+                Icon("iphone", decorative: true)
+                Icon("plus.circle", decorative: true)
             }
             Row {
                 Image(url: avatar, placeholder: "person.circle", failure: "exclamationmark.triangle.fill", label: "Avatar", size: 56, shape: circle, id: "gallery-url-image")
@@ -424,7 +459,7 @@ twinui::screen! {
             Caption(words: "Rows of records")
             if has_tiles {
                 for tile, index in tiles, reorder: moved {
-                    Row(id: tile.title, fill: true) {
+                    Row(id: tile.title, fill: true, actions: [("Move up", raise(index)), (t("gallery:remove"), remove(index))]) {
                         Text(tile.title, fill: true)
                         Text(tile.note)
                         Text(tile.score)
@@ -486,6 +521,10 @@ twinui::screen! {
             }
             Sheet(shown: strict && on, heading: t("gallery:sheet")) {
                 Button("Close", action: dismiss, id: "gallery-sheet-close")
+            }
+            Modal(shown: sheet_up, sheet: true, on_dismiss: dismiss, max_width: 640, margin: lg, id: "gallery-bottom-sheet") {
+                Text("A bottom sheet, dragged down to dismiss")
+                Button("Close", action: dismiss, id: "gallery-bottom-sheet-close")
             }
             Modal(shown: strict && !open, dismiss_outside: true) {
                 // A dialog is its own window, so a scroll in it doesn't nest in the screen's.

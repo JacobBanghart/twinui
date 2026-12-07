@@ -11,7 +11,7 @@ struct TwinApp: App {
         TwinLinks.install()
         TwinNotifications.install()
         start()
-        TwinNavigation.shared.start(root: "Notes")
+        TwinSaved.restore(); TwinNavigation.shared.start(root: "Notes")
     }
 
     var body: some Scene {
@@ -31,11 +31,15 @@ struct TwinNavRoot: View {
     /// transition (a fade from the launch screen) at an app's first frame, so the stack and the
     /// first screen are built while it runs rather than before it starts.
     @State private var started = false
+    /// The screens' `#[saved]` fields (and with twinui.toml `restore-navigation`, the navigation)
+    /// wait in a file while the app is in the background, for a launch after iOS ends it there.
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         if started {
             root
+            .onChange(of: scenePhase) { _, phase in TwinSaved.scene(phase) }
             .onChange(of: colorScheme) { TwinPlatform.changed() }
             // The run loop's next turn is after the first screen's first frame.
             .onAppear { DispatchQueue.main.async { TwinPlatform.firstScreenDrawn() } }

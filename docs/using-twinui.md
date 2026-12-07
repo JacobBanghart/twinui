@@ -73,8 +73,10 @@ root = "Counter"             # the screen! the app opens on
 # start = "start"            # a #[uniffi::export] fn the app calls once at launch (open a database)
 # start-in-background = true # …on a thread of its own while the first frame is prepared; the app waits for it
 # links = ["myapp"]          # URL schemes; each link reaches twinui::platform::on_link
-# min-sdk = 26               # Android's minimum API level (default 26: adaptive icons)
+# min-sdk = 26               # Android's minimum API level (default 26; 24 at the lowest, which adds java.time desugaring and a square launcher icon)
 # icon-background = "#FFFFFF"  # behind assets/icon.png (1024 px, opaque) on Android, in the launcher and the splash
+# android-icon-foreground = "assets/android-foreground.png"  # Android's adaptive icon drawn for it, in place of assets/icon.png there: square, all 108 dp (launchers show the middle 72, cut to their shape inside the middle 66), used as it is
+# android-icon-background = "assets/android-background.png"  # its background layer as an image (square, 108 dp), in place of icon-background
 # backup = true              # let Android and iCloud back the app's data up (off by default)
 # restore-navigation = true  # after the OS ends the app in the background, come back on its screens
 # orientation = "portrait"   # lock to portrait on both platforms (default "any": as the phone is held)
@@ -358,6 +360,33 @@ because a screen its opener fills in (`OtherModel::shared().update(…)` then `p
 itself in a new process; turn it on once the app's screens load what they show from their
 parameters. examples/navigation has all of it, and its flows prove it on both platforms.
 
+**A screen's own state, after the OS ends the app.** Mark the fields worth keeping `#[saved]`
+(what was typed, what was chosen), and they come back too, whether or not the navigation does:
+
+```rust
+twinui::screen! {
+    pub struct Compose {
+        #[saved]
+        draft: String,
+        #[saved]
+        due: Option<twinui::Date>,
+        sending: bool,          // a new process starts it over
+    }
+    …
+}
+```
+
+They're kept the same way and at the same times as the navigation, and given back before the
+first screen, after the app's `start`: a model that's there already (the start made it) takes
+them at once, any other as it's made. The first screen's `on_enter` runs after that: one that
+fills in a default should leave a saved field that's set alone. The process that kept them ignores them (an Android
+activity made again after a rotation): its state is current. A field's type is
+`twinui::saved::Saved`: text, numbers, `bool`, `Date`, `Time`, and `Option`s and `Vec`s of them;
+implement it for your own (an enum the screen chooses from). A value that no longer reads back
+(an update changed the field's type) leaves the field as the screen starts it, with a line in the
+log. A capability's answer that comes to the new process (a photo picked while the OS ended the
+app) has its own hook: twinui-photos' `on_pick_after_restart`, set in the app's `start`.
+
 What twinui doesn't have, you can write once per platform with `Native("Name", …)`: your own
 @Composable in `android/kotlin/` and SwiftUI View in `ios/` in the app crate, with the state
 staying in Rust; what the view needs can sit beside it, in the same file or another. The CLI says
@@ -379,7 +408,7 @@ twinui-notifications = { git = "https://github.com/JacobBanghart/twinui", tag = 
 | `twinui-links` | open URLs, dial, texts (one or several people); each answers whether the phone took it | — |
 | `twinui-notifications` | alerts at a time, an ongoing countdown, tap-to-open. For an alert that must be on time with the phone locked, keep the ongoing notification up until it's over: from Android 14 exact alarms start off. `exact_alarms()` says whether they're on, and `open_exact_alarm_settings()` takes the user to the system's page: say why first, ahead of the moment it matters, and read it again in `on_resume`. `open_settings()` opens the app's notification settings. After an app that scheduled its own notifications: `cancel_legacy(LegacyIds { android, ios })` and `delete_channel(id)` clear what it left, and `on_legacy_opened(&["extra"], …)` hears taps on its notifications | `[notifications] ongoing-reason` (Android shows it to reviewers for the foreground service); optional `small-icon = "assets/notification.xml"`, the status bar's icon on Android (a vector drawable, PNG or WebP: a white shape on transparent) in place of twinui's bell |
 | `twinui-contacts` | `pick_phone` picks a phone number in the system's picker with no permission on either platform; `pick` a contact (Android asks for the contacts permission); `find` people by name with their numbers (asks with `request_permission`). `pick`, `find` and the permission are the `address-book` feature, on by default: an app that only picks numbers turns it off (`default-features = false`) and its manifest has no contacts permission | with `address-book`: `[contacts] contacts-reason` (iOS's prompt for `find`) |
-| `twinui-photos` | a photo from the camera or the library, cropped square (and the `Photo` element shows it); `pick_with(source, PickOptions { max_side: Some(1024) }, …)` caps its size | `[photos] camera-reason`, `library-reason` (iOS's permission prompts) |
+| `twinui-photos` | a photo from the camera or the library, cropped square (and the `Photo` element shows it); `pick_with(source, PickOptions { max_side: Some(1024) }, …)` caps its size; `on_pick_after_restart(…)` takes an answer that comes to a new process (Android ended the app while the picker or camera was up) | `[photos] camera-reason`, `library-reason` (iOS's permission prompts) |
 | `twinui-haptics` | tap, warning, error and alarm haptics | — |
 | `twinui-http` | HTTP through the platform's client (or ureq + rustls with `rust`) | `[[http.pins]]` |
 | `twinui-posthog` | PostHog analytics | — |

@@ -714,7 +714,7 @@ fn dress(code: &mut Code, style: &Style, frame: Frame) {
         } else if let Some(label) = &style.label {
             code.line(".accessibilityElement(children: .ignore)");
             code.line(format!(".accessibilityLabel({})", words(label)));
-        } else if frame.container && (style.value.is_some() || style.heading) {
+        } else if frame.container && (style.value.is_some() || style.heading || !style.actions.is_empty()) {
             // One element, as a Text is, to carry them: its children's words are its label.
             code.line(".accessibilityElement(children: .combine)");
         }
@@ -723,6 +723,9 @@ fn dress(code: &mut Code, style: &Style, frame: Frame) {
         }
         if style.heading {
             code.line(".accessibilityAddTraits(.isHeader)");
+        }
+        for (name, on) in &style.actions {
+            code.line(format!(".accessibilityAction(named: {}) {{ {} }}", string(name), action(on)));
         }
         if let Some(id) = &style.id {
             // A container that isn't an element gives its ID to everything in it, over their own.
@@ -857,14 +860,45 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 dress(code, style, Frame { fill: fills(node, across), fixed, container: true, ..Frame::default() });
             }
         }
-        Kind::Row { gap, center, top, children, .. } => {
+        Kind::Row { gap, center, top, children, stacked, .. } => {
             let alignment = if *top { "alignment: .top, " } else { "" };
-            code.block(format!("HStack({alignment}spacing: {})", number(gap)), "", |code| row(e, code, children));
+            match stacked {
+                None => code.block(format!("HStack({alignment}spacing: {})", number(gap)), "", |code| row(e, code, children)),
+                // `stacks: true`: the row if it fits at its ideal width, else the children in a column.
+                Some(stacked) => code.block("ViewThatFits(in: .horizontal)", "", |code| {
+                    code.block(format!("HStack({alignment}spacing: {})", number(gap)), "", |code| row(e, code, children));
+                    let across = if *center { ".center" } else { ".leading" };
+                    code.block(format!("VStack(alignment: {across}, spacing: {})", number(gap)), "", |code| each(e, code, stacked));
+                }),
+            }
             dress(code, style, Frame { fill: fills(node, if *center { ".center" } else { ".leading" }), fixed: fixed_at(style, ".leading"), container: true, ..Frame::default() });
         }
         // In the layout, nothing: the screen draws it in its overlay.
         Kind::Modal { .. } if !e.in_overlay => {}
-        Kind::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, children } => {
+        Kind::Modal { shown, on_dismiss, max_width, margin, dismiss_outside, sheet: true, children, .. } => {
+            // SwiftUI's sheet at its content's height (TwinSheet.swift), from a view of no size:
+            // dragged down, it calls the dismissal, which sets `shown` false.
+            let dismiss = on_dismiss.as_ref().map_or(String::new(), action);
+            code.line("Color.clear.frame(width: 0, height: 0)");
+            code.indent(|code| {
+                code.lambda(format!(".twinSheet(isPresented: {}, dismissOutside: {dismiss_outside}, onDismiss: {{ {dismiss} }}) {{", state(shown)), "", |code| {
+                    e.in_overlay = false;
+                    code.block("VStack(spacing: 0)", "", |code| each(e, code, children));
+                    e.in_overlay = true;
+                    code.indent(|code| {
+                        if let Some(width) = max_width {
+                            code.line(format!(".frame(maxWidth: {})", number(width)));
+                        }
+                        padding(code, margin);
+                        if let Some(id) = &style.id {
+                            code.line(".accessibilityElement(children: .contain)");
+                            code.line(format!(".accessibilityIdentifier({})", string(id)));
+                        }
+                    });
+                });
+            });
+        }
+        Kind::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, children, .. } => {
             // Over the screen, dimmed, as RN's transparent Modal.
             let shown = state(shown);
             let dismiss = on_dismiss.as_ref().map_or(String::new(), action);

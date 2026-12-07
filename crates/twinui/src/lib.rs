@@ -32,6 +32,7 @@ pub mod list;
 pub mod navigation;
 mod panics;
 pub mod platform;
+pub mod saved;
 pub mod task;
 pub mod view;
 

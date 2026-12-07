@@ -32,6 +32,22 @@ uniffi::setup_scaffolding!();
 #[uniffi::export]
 pub fn start() {
     twinui_posthog::setup(twinui_posthog::Config::default());
+    // A pick answered after Android ended the app while the picker or the cropper was up.
+    twinui_photos::on_pick_after_restart(photo_answered);
+}
+
+/// How a photo pick ended, on the screen: its own pick's answer, or one after a restart.
+fn photo_answered(photo: Photo) {
+    CapabilitiesModel::shared().update(|s| match photo {
+        Photo::Picked { path } => {
+            let bytes = std::fs::read(&path).unwrap_or_default();
+            let (width, height) = jpeg_size(&bytes).unwrap_or((0, 0));
+            s.photo_status = format!("Picked a square photo, {width} x {height} px, {} KB", bytes.len() / 1024);
+            s.photo = path;
+        }
+        Photo::Cancelled => s.photo_status = "Cancelled".into(),
+        Photo::Failed => s.photo_status = "The picker failed".into(),
+    });
 }
 
 twinui::screen! {
@@ -81,18 +97,7 @@ twinui::screen! {
         }
 
         fn pick_photo(source: Source) {
-            twinui_photos::pick_with(source, PickOptions { max_side: Some(PHOTO_MAX_SIDE) }, |photo| {
-                CapabilitiesModel::shared().update(|s| match photo {
-                    Photo::Picked { path } => {
-                        let bytes = std::fs::read(&path).unwrap_or_default();
-                        let (width, height) = jpeg_size(&bytes).unwrap_or((0, 0));
-                        s.photo_status = format!("Picked a square photo, {width} x {height} px, {} KB", bytes.len() / 1024);
-                        s.photo = path;
-                    }
-                    Photo::Cancelled => s.photo_status = "Cancelled".into(),
-                    Photo::Failed => s.photo_status = "The picker failed".into(),
-                });
-            });
+            twinui_photos::pick_with(source, PickOptions { max_side: Some(PHOTO_MAX_SIDE) }, photo_answered);
         }
 
         /// What the OS says is installed: twinui.toml's version and build, as built.

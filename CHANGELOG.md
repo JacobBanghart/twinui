@@ -8,6 +8,30 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
 
 ## [Unreleased]
 
+### Breaking
+
+- twinui.toml `min-sdk` below 24 is an error (it was accepted, and nothing below 26 was tested).
+
+### Added
+
+- **DSL:** `actions: [("Name", action), …]` on any element: custom accessibility actions that TalkBack and VoiceOver offer by name (Compose `customActions`, SwiftUI `.accessibilityAction(named:)`). The gallery's rows have "Move up" and "Remove".
+- **DSL:** `Modal(sheet: true, on_dismiss: …)`: a bottom sheet, dragged down to dismiss (Material 3's `ModalBottomSheet`, fully expanded; on iOS a sheet sized to its content, with the drag indicator). `dismiss_outside: false` keeps it up until the app closes it; `margin` is the space inside it.
+- **twinui:** `#[saved]` on a screen's fields: kept when the OS ends the app in the background, and given back in the new process before the first screen (a model the app's start made takes them at once, any other as it's made). `twinui::saved::Saved` covers text, numbers, `bool`, `Date`, `Time`, `Option`s and `Vec`s of them; implement it for an app's own types. Independent of `restore-navigation`.
+- **twinui-photos:** `on_pick_after_restart(|photo| …)`: a pick's answer that comes to a new process (Android ended the app while the picker, camera or cropper was up). An answer that comes before it's set waits for it. The pick's size cap is kept on disk for the cropper the library's answer starts.
+- **DSL:** `Row(stacks: true)`: side by side when the children fit at their natural widths, else a column with the same gap (leading, or centered with `justify: center`), as at large text on a narrow phone. Compose measures the row's max intrinsic width (`dev.twinui.runtime.TwinFitsOrStacks`); SwiftUI's `ViewThatFits(in: .horizontal)`. Only the one chosen is measured, placed and read by TalkBack.
+- **Icons:** `timer` (Material `Timer`), `iphone` (`PhoneIphone`) and `plus.circle` (`AddCircle`).
+- twinui.toml `android-icon-foreground` and `android-icon-background`: Android's adaptive icon layers drawn for it, in place of assets/icon.png there (iOS keeps it). The foreground is all 108 dp, so it goes in as it is, not inset like assets/icon.png; the background is an image in place of `icon-background`'s color (both is an error). Layers are square, shipped as WebP up to 1152 px, in the launcher and both splashes.
+- twinui.toml `min-sdk` down to 24: below 26 the build adds core library desugaring (java.time, for the pickers) and a square launcher icon; below 28 the bindings' `Reference.reachabilityFence` goes through `dev.twinui.bindings.TwinFence` (API 24 to 27 have none, and crashed on the first model). Haptics, the installer and the microphone's notification channel take their pre-26 paths.
+
+### Changed
+
+- Android: the activity's soft input mode is `stateHidden|adjustResize`. The keyboard waits for a tap on a field: below API 28 the first field took focus as the window opened, and the keyboard came with it.
+
+### Generated code
+
+- A `Row(stacks: true)` lowers its children twice, as a row and as a column; Compose's `TwinFitsOrStacks` composes both, and SwiftUI's `ViewThatFits` builds both.
+- Every Android app's `MainActivity` saves `twinui.saved` (`savedState()`) in its instance state and gives it back (`savedRestore`) before the navigation starts. Every iOS app watches its scene phase for `TwinSaved`, and calls `TwinSaved.restore()` before `TwinNavigation.shared.start`.
+
 ## [0.3.0] - 2026-12-07
 
 ### Breaking

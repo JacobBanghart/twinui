@@ -405,7 +405,7 @@ mod tests {
             assert!(!text.contains("__"), "{path} has a placeholder left:\n{text}");
         }
         let config: crate::project::Config = toml::from_str(&file(&starter, "twinui.toml")).unwrap();
-        assert_eq!((config.app.id.as_str(), config.app.root.as_str(), config.app.icon_background.as_str()), ("com.example.myapp", "Home", "#16574A"));
+        assert_eq!((config.app.id.as_str(), config.app.root.as_str(), config.app.icon_background.as_deref()), ("com.example.myapp", "Home", Some("#16574A")));
         assert!(config.app.restore_navigation && config.app.start.as_deref() == Some("start"));
         assert!(file(&starter, "flows/places.yaml").contains("appId: com.example.myapp\n"));
         assert!(file(&starter, "tests/model.rs").contains("use my_app::{"));

@@ -24,6 +24,7 @@ final class GalleryStore {
     private(set) var scrolled: Bool
     private(set) var open: Bool
     private(set) var strict: Bool
+    private(set) var sheetUp: Bool
     private(set) var photo: String
     private(set) var avatar: String
     private(set) var symbol: String
@@ -87,6 +88,7 @@ final class GalleryStore {
         scrolled = model.scrolled()
         open = model.open()
         strict = model.strict()
+        sheetUp = model.sheetUp()
         photo = model.photo()
         avatar = model.avatar()
         symbol = model.symbol()
@@ -164,6 +166,9 @@ final class GalleryStore {
             case "strict":
                 let strict = model.strict()
                 if strict != self.strict { self.strict = strict }
+            case "sheet_up":
+                let sheetUp = model.sheetUp()
+                if sheetUp != self.sheetUp { self.sheetUp = sheetUp }
             case "photo":
                 let photo = model.photo()
                 if photo != self.photo { self.photo = photo }
@@ -473,6 +478,57 @@ struct GalleryScreen: View {
                     Text("Centered")
                 }
                     .frame(maxWidth: .infinity, alignment: .center)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        Text("Fits")
+                            .accessibilityIdentifier("gallery-fits-first")
+                        Text("beside")
+                            .accessibilityIdentifier("gallery-fits-second")
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Fits")
+                            .accessibilityIdentifier("gallery-fits-first")
+                        Text("beside")
+                            .accessibilityIdentifier("gallery-fits-second")
+                    }
+                }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("gallery-fits")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        Text("A label far too long to share a phone's row with what comes after it")
+                            .accessibilityIdentifier("gallery-stacks-first")
+                        Rectangle().fill(Color(.separator)).frame(width: 1)
+                        Button {
+                            store.model.submit()
+                        } label: {
+                            Text("Its action, also long")
+                                .twinFont(Tokens.label)
+                                .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                                .frame(minWidth: 58, minHeight: 40)
+                        }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("gallery-stacks-second")
+                    }
+                    VStack(alignment: .center, spacing: 12) {
+                        Text("A label far too long to share a phone's row with what comes after it")
+                            .accessibilityIdentifier("gallery-stacks-first")
+                        Rectangle().fill(Color(.separator)).frame(height: 1)
+                        Button {
+                            store.model.submit()
+                        } label: {
+                            Text("Its action, also long")
+                                .twinFont(Tokens.label)
+                                .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                                .frame(minWidth: 58, minHeight: 40)
+                        }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("gallery-stacks-second")
+                    }
+                }
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("gallery-stacks")
                 ZStack(alignment: .center) {
                     Spacer()
                 }
@@ -771,6 +827,16 @@ struct GalleryScreen: View {
                 }
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("gallery-inputs")
+                Button {
+                    store.model.showSheet()
+                } label: {
+                    Text("Bottom sheet")
+                        .twinFont(Tokens.label)
+                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                        .frame(minWidth: 58, minHeight: 40)
+                }
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("gallery-show-sheet")
                 Text("Pictures")
                     .foregroundStyle(Tokens.muted)
                     .twinFont(Tokens.label)
@@ -814,28 +880,7 @@ struct GalleryScreen: View {
                         .clipShape(Circle())
                         .accessibilityHidden(true)
                 }
-                HStack(spacing: 8) {
-                    Image(systemName: "lightbulb.fill")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 20, height: 20)
-                        .accessibilityHidden(true)
-                    Image(systemName: "tshirt.fill")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 20, height: 20)
-                        .accessibilityHidden(true)
-                    Image(systemName: "doc.text.fill")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 20, height: 20)
-                        .accessibilityHidden(true)
-                    Image(systemName: "bell.fill")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 20, height: 20)
-                        .accessibilityHidden(true)
-                }
+                GalleryPart1(store: store)
                 HStack(spacing: 8) {
                     TwinRemoteImage(url: store.avatar, size: 56, shape: Circle(), label: "Avatar", placeholder: .symbol("person.circle", nil), failure: .symbol("exclamationmark.triangle.fill", nil))
                         .accessibilityIdentifier("gallery-url-image")
@@ -1403,7 +1448,7 @@ struct GalleryScreen: View {
                 if store.hasTiles {
                     TwinReorderable(items: store.tiles, onMove: { from, to in store.model.moved(from: UInt32(from), to: UInt32(to)) }) { index, tile in
                         VStack(alignment: .leading, spacing: 0) {
-                            GalleryPart4(store: store, tile: tile, index: index)
+                            GalleryPart5(store: store, tile: tile, index: index)
                             HStack(spacing: 8) {
                                 Image(systemName: (tile.done ? "checkmark.circle.fill" : "info.circle"))
                                     .resizable()
@@ -1611,6 +1656,24 @@ struct GalleryScreen: View {
                             .accessibilityIdentifier("gallery-sheet-close")
                     }
                 )
+                Color.clear.frame(width: 0, height: 0)
+                    .twinSheet(isPresented: store.sheetUp, dismissOutside: true, onDismiss: { store.model.dismiss() }) {
+                        VStack(spacing: 0) {
+                            Text("A bottom sheet, dragged down to dismiss")
+                            Button {
+                                store.model.dismiss()
+                            } label: {
+                                Text("Close")
+                                    .twinFont(Tokens.label)
+                            }
+                                .buttonStyle(.borderedProminent)
+                                .accessibilityIdentifier("gallery-bottom-sheet-close")
+                        }
+                            .frame(maxWidth: 640)
+                            .padding(16)
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("gallery-bottom-sheet")
+                    }
                 if store.exprStrictAndNotOpen {
                     ZStack {
                         Color.black.opacity(0.5).ignoresSafeArea().onTapGesture {  }
@@ -1694,6 +1757,56 @@ struct GalleryScreen: View {
                 onTick: { store.model.tick() }
             )
             .navigationBarBackButtonHidden(true) // back: store.model.back()
+    }
+}
+
+/// GalleryScreen's piece.
+private struct GalleryPart1: View {
+    var store: GalleryStore
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "lightbulb.fill")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+            Image(systemName: "tshirt.fill")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+            Image(systemName: "doc.text.fill")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+            Image(systemName: "bell.fill")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+            Image(systemName: "mappin.and.ellipse")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+            Image(systemName: "timer")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+            Image(systemName: "iphone")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+            Image(systemName: "plus.circle")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+        }
     }
 }
 
@@ -1866,7 +1979,7 @@ private struct GalleryPanel3<Content: View>: View {
 }
 
 /// GalleryScreen's piece.
-private struct GalleryPart4: View {
+private struct GalleryPart5: View {
     var store: GalleryStore
     var tile: GalleryTilesRow
     var index: Int
@@ -1914,6 +2027,9 @@ private struct GalleryPart4: View {
                 .layoutPriority(1)
         }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityAction(named: "Move up") { store.model.raise(index: UInt32(index)) }
+            .accessibilityAction(named: translated("gallery:remove")) { store.model.remove(index: UInt32(index)) }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(tile.title)
     }

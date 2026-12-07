@@ -138,7 +138,7 @@ pub fn __param<T: Param>(args: &str, screen: &str, name: &str) -> T {
 }
 
 /// Percent-encodes what would end a value, or a line of the saved state.
-fn escape(value: &str) -> String {
+pub(crate) fn escape(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     for c in value.chars() {
         match c {
@@ -149,7 +149,7 @@ fn escape(value: &str) -> String {
     out
 }
 
-fn unescape(value: &str) -> String {
+pub(crate) fn unescape(value: &str) -> String {
     let bytes = value.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;

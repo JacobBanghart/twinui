@@ -465,6 +465,8 @@ pub struct Modifiers {
     pub label: Option<TextSource>,
     /// What it's at, read after its words (Compose's state description, SwiftUI's value).
     pub value: Option<TextSource>,
+    /// Actions screen readers offer by name: (what they're called, what they do).
+    pub actions: Vec<(TextSource, ActionRef)>,
     /// Read as a heading.
     pub heading: bool,
     /// A checkbox, checked while this is true: its action toggles it.
@@ -476,7 +478,7 @@ impl Modifiers {
     /// Whether it says nothing at all. Every field by name, so a new one doesn't compile until
     /// it's here.
     fn is_empty(&self) -> bool {
-        let Modifiers { id, margin, fill, hug, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, value, heading, checked, padding } = self;
+        let Modifiers { id, margin, fill, hug, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, value, actions, heading, checked, padding } = self;
         id.is_none()
             && !fill
             && !hug
@@ -499,6 +501,7 @@ impl Modifiers {
             && action.is_none()
             && label.is_none()
             && value.is_none()
+            && actions.is_empty()
             && !heading
             && checked.is_none()
             && *padding == Edges::default()
@@ -515,7 +518,8 @@ pub enum Element {
     Column { gap: Num, center: bool, children: Vec<Element> },
     /// With `center`, the children keep their natural widths and sit in the middle.
     /// `center`: the children centered across the row; `top`: lined up at the top, not the middle.
-    Row { gap: Num, center: bool, top: bool, children: Vec<Element> },
+    /// `stacks`: a column when the children don't fit side by side.
+    Row { gap: Num, center: bool, top: bool, stacks: bool, children: Vec<Element> },
     /// Children layered on each other (a badge over a picture), each at its natural size and
     /// placed by `align`; as big as the largest, or its own `frame:`. Without children, a shape:
     /// a dot, a knob.
@@ -525,7 +529,8 @@ pub enum Element {
     /// `scrim`: a theme color dimming the screen (the platform's own dimming without it);
     /// `max_width`: the most the content takes; `margin`: at least this much on each side;
     /// `dismiss_outside: false`: a tap outside does nothing (only back, or the content's own buttons).
-    Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<Color>, max_width: Option<Num>, margin: Edges, dismiss_outside: bool, children: Vec<Element> },
+    /// `sheet`: anchored to the bottom, dragged down to dismiss.
+    Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<Color>, max_width: Option<Num>, margin: Edges, dismiss_outside: bool, sheet: bool, children: Vec<Element> },
     /// A bar filled to `value` (an f64 field or method, 0 to 1) of its width: a progress bar.
     Progress { value: Ident, color: Option<Color>, track: Option<Color> },
     /// Children in rows that wrap (chips), each at its natural size.
@@ -963,6 +968,7 @@ impl Element {
                 if let Some(id) = &mut style.id {
                     source(id);
                 }
+                style.actions.iter_mut().for_each(|(name, _)| source(name));
                 if let Some(label) = &mut style.label {
                     source(label);
                 }
@@ -1187,6 +1193,7 @@ pub const EXTENDED_ICONS: &[(&str, &str)] = &[
     ("fork.knife", "Filled.Restaurant"),
     ("gift.fill", "Filled.CardGiftcard"),
     ("globe", "Filled.Language"),
+    ("iphone", "Filled.PhoneIphone"),
     ("lightbulb.fill", "Filled.Lightbulb"),
     ("link", "Filled.Link"),
     ("mappin.and.ellipse", "Filled.PinDrop"),
@@ -1203,6 +1210,7 @@ pub const EXTENDED_ICONS: &[(&str, &str)] = &[
     ("sun.max.fill", "Filled.WbSunny"),
     ("tag.fill", "Filled.LocalOffer"),
     ("ticket.fill", "Filled.ConfirmationNumber"),
+    ("timer", "Filled.Timer"),
     // Material has no shirt; its clothing icon is a hanger.
     ("tshirt.fill", "Filled.Checkroom"),
     ("wrench.fill", "Filled.Build"),
@@ -1224,6 +1232,7 @@ pub const ICONS: &[(&str, &str)] = &[
     ("house.fill", "Filled.Home"),
     ("trash", "Filled.Delete"),
     ("plus", "Filled.Add"),
+    ("plus.circle", "Filled.AddCircle"),
     ("xmark", "Filled.Close"),
     ("checkmark", "Filled.Check"),
     ("checkmark.circle.fill", "Filled.CheckCircle"),
@@ -1863,6 +1872,9 @@ impl<'a> Checker<'a> {
     /// naming its color gives it a width.
     fn modifiers(&mut self, a: &mut Read) -> Modifiers {
         let mut style = a.style();
+        if a.shared("actions") {
+            style.actions = a.own("actions").map(|value| self.custom_actions(value)).unwrap_or_default();
+        }
         if style.border.is_some() || style.border_width.is_some() || style.dashed {
             style.border = style.border.or_else(|| Some(self.role("border").unwrap_or_else(|| Chosen::Fixed(PLATFORM_EDGE.into()))));
             style.border_width = style.border_width.or(Some(Chosen::Fixed(1.0)));
@@ -3323,12 +3335,13 @@ impl<'a> Checker<'a> {
                 let gap = a.number("gap").unwrap_or(Chosen::Fixed(8.0));
                 let align = a.keyword("align");
                 let justify = a.keyword("justify");
+                let stacks = a.flag("stacks");
                 let centered = justify.as_deref() == Some("center");
                 let (center, top) = (centered || style.frame.is_some(), align.as_deref() == Some("top"));
                 // What's centered along its own width needs a width to be centered in.
                 self.fills(node, &args, &mut a, &mut style, centered);
                 let children = self.children_on(node, style.background.as_ref());
-                Element::Row { gap, center, top, children }
+                Element::Row { gap, center, top, stacks, children }
             }
             "Box" => {
                 let mut a = args.read(self);
@@ -3352,9 +3365,11 @@ impl<'a> Checker<'a> {
                 }
                 let mut a = args.read(self);
                 style = self.modifiers(&mut a);
-                // At least this far from the screen's sides, unless it says.
+                let sheet = a.flag("sheet");
+                // At least this far from the screen's sides, unless it says; a sheet's sides are
+                // the screen's.
                 let mut margin = std::mem::take(&mut style.margin);
-                if margin == Edges::default() {
+                if margin == Edges::default() && !sheet {
                     margin = Edges { start: Some(Chosen::Fixed(20.0)), end: Some(Chosen::Fixed(20.0)), ..Edges::default() };
                 }
                 let shown = match a.own("shown") {
@@ -3369,11 +3384,17 @@ impl<'a> Checker<'a> {
                 let scrim = a.color("scrim");
                 let max_width = a.number("max_width");
                 let dismiss_outside = a.flag_or("dismiss_outside", true);
+                if sheet && scrim.is_some() {
+                    self.error(node.kind.span(), "a sheet's dimming is the platform's: take `scrim:` off, or make it a Modal without `sheet:`");
+                }
+                if sheet && dismiss_outside && on_dismiss.is_none() {
+                    self.error(node.kind.span(), "a sheet is dragged down to dismiss it: give it `on_dismiss:` to set `shown:` false, or `dismiss_outside: false` to keep it up");
+                }
                 // A window of its own: it doesn't scroll with what's under it.
                 let scrolls = std::mem::take(&mut self.scrolls);
                 let children = self.children(node);
                 self.scrolls = scrolls;
-                Element::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, children }
+                Element::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, sheet, children }
             }
             "Progress" => {
                 let value = match args.positional.next().cloned() {
@@ -4495,6 +4516,41 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
         children
     }
 
+    /// `actions: [("Move up", up(index)), …]`: each a name for people and an action.
+    fn custom_actions(&mut self, value: Value) -> Vec<(TextSource, ActionRef)> {
+        let usage = "`actions:` takes `[(\"Name\", action), …]`: words a screen reader says, and the action it calls";
+        let Value::Expr(expr) = value else {
+            self.error(value.span(), usage);
+            return Vec::new();
+        };
+        let syn::Expr::Array(array) = *expr else {
+            self.error(syn::spanned::Spanned::span(&*expr), usage);
+            return Vec::new();
+        };
+        let mut actions = Vec::new();
+        for element in array.elems {
+            let span = syn::spanned::Spanned::span(&element);
+            let syn::Expr::Tuple(pair) = element else {
+                self.error(span, usage);
+                continue;
+            };
+            let parts: Vec<Value> = pair.elems.iter().filter_map(|e| syn::parse2::<Value>(quote::ToTokens::to_token_stream(e)).ok()).collect();
+            let [name, action] = &parts[..] else {
+                self.error(span, usage);
+                continue;
+            };
+            let name = match name {
+                Value::Str(lit) => Some(TextSource::Literal(lit.value())),
+                Value::Translated(key, args) => self.translated(key, args, "an action's name"),
+                other => self.text_binding(other).map(TextSource::Bound),
+            };
+            if let (Some(name), Some(action)) = (name, self.action(action)) {
+                actions.push((name, action));
+            }
+        }
+        actions
+    }
+
     /// A Text's block as its runs: Spans, and `for` and `if` around them.
     fn runs(&mut self, elements: Vec<Element>) -> Vec<Run> {
         let mut runs = Vec::new();
@@ -4846,6 +4902,8 @@ impl Read {
             // Canvas's and Slider's `value:` are their own (a Canvas's a binding, a Slider's
             // read in its arm first): the shared one is the containers' and Text's words.
             value: if matches!(self.got.iter().find(|(n, _, _)| *n == "value"), Some((_, _, Some(Got::Words(_))))) { self.words("value") } else { None },
+            // Read by the checker, which knows its actions ([`Checker::modifiers`]).
+            actions: Vec::new(),
             heading: self.shared("heading") && self.flag("heading"),
             checked: shared!("checked", test),
             padding: self.edges("padding"),

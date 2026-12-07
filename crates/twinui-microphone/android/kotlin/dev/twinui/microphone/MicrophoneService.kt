@@ -82,7 +82,9 @@ class MicrophoneService : Service() {
         super.onDestroy()
     }
 
+    // Below Android 8 a notification has no channel.
     private fun ensureChannel(name: String) {
+        if (Build.VERSION.SDK_INT < 26) return
         val manager = getSystemService(NotificationManager::class.java)
         if (manager.getNotificationChannel(CHANNEL) == null) {
             manager.createNotificationChannel(

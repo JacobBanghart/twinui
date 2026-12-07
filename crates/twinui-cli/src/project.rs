@@ -93,6 +93,8 @@ pub struct AppConfig {
     /// URL schemes the app opens (`myapp://…`); each link reaches `twinui::platform::on_link`.
     #[serde(default)]
     pub links: Vec<String>,
+    /// Android's minimum API level: 26 by default, 24 at the lowest. Below 26 the build adds
+    /// java.time (core library desugaring) and a square launcher icon.
     #[serde(default = "default_min_sdk")]
     pub min_sdk: u32,
     /// Lets the phone back up the app's data (Android's Auto Backup and transfer to a new phone,
@@ -107,9 +109,19 @@ pub struct AppConfig {
     /// `on_enter` can.
     #[serde(default)]
     pub restore_navigation: bool,
-    /// Behind the icon on Android, where it's cut to the launcher's shape ("#RRGGBB").
-    #[serde(default = "default_icon_background")]
-    pub icon_background: String,
+    /// Behind the icon on Android, where it's cut to the launcher's shape ("#RRGGBB"; white when
+    /// absent).
+    #[serde(default)]
+    pub icon_background: Option<String>,
+    /// Android's adaptive icon drawn for it, in place of assets/icon.png there (iOS keeps that):
+    /// the foreground layer, a square image of all 108 dp, used as it is. Launchers show the
+    /// middle 72 dp and cut it to their shape inside the middle 66.
+    #[serde(default)]
+    pub android_icon_foreground: Option<String>,
+    /// The adaptive icon's background layer as an image (square, all 108 dp), in place of
+    /// `icon-background`'s color.
+    #[serde(default)]
+    pub android_icon_background: Option<String>,
     /// Which ways the app turns: `any` (the default: as the phone is held) or `portrait`, on
     /// both platforms.
     #[serde(default)]
@@ -137,8 +149,23 @@ fn check_id(id: &str) -> Result<(), String> {
     }
 }
 
-fn default_icon_background() -> String {
-    "#FFFFFF".into()
+/// White, behind an Android icon with no `icon-background`.
+pub const DEFAULT_ICON_BACKGROUND: &str = "#FFFFFF";
+
+/// One background behind Android's icon: a color or an image.
+fn check_icon_background(app: &AppConfig) -> Result<(), String> {
+    match (&app.icon_background, &app.android_icon_background) {
+        (Some(color), Some(image)) => Err(format!(
+            "icon-background = \"{color}\" and android-icon-background = \"{image}\": the icon has one background, a color or an image: remove one"
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// twinui's runtime and adapters run on API 24 and up.
+fn check_min_sdk(min_sdk: u32) -> Result<(), String> {
+    let lowest = crate::android::LOWEST_MIN_SDK;
+    if min_sdk < lowest { Err(format!("min-sdk = {min_sdk}, and twinui runs on API {lowest} and up: raise it")) } else { Ok(()) }
 }
 
 fn default_min_sdk() -> u32 {
@@ -319,6 +346,8 @@ impl Project {
             .map_err(|e| format!("{}: {e} (an app needs a twinui.toml next to its Cargo.toml)", config_path.display()))?;
         let config: Config = toml::from_str(&config_text).map_err(|e| format!("{}: {e}", config_path.display()))?;
         check_id(&config.app.id)?;
+        check_min_sdk(config.app.min_sdk).map_err(|e| format!("{}: {e}", config_path.display()))?;
+        check_icon_background(&config.app).map_err(|e| format!("{}: {e}", config_path.display()))?;
         if config.app.start_in_background && config.app.start.is_none() {
             return Err(format!("{}: start-in-background = true, but there's no start to run", config_path.display()));
         }
@@ -504,6 +533,17 @@ impl Project {
     /// The app's icon (assets/icon.png in the crate): square, 1024 px, no transparency.
     pub fn icon(&self) -> Option<PathBuf> {
         Some(self.dir.join("assets/icon.png")).filter(|p| p.is_file())
+    }
+
+    /// A file in the app crate that a top-level key of twinui.toml names (`value`): None when
+    /// it's absent, an error when it names no file.
+    pub fn app_file(&self, key: &str, value: Option<&str>) -> Result<Option<PathBuf>, String> {
+        let Some(relative) = value else { return Ok(None) };
+        let path = self.dir.join(relative);
+        if !path.is_file() {
+            return Err(format!("twinui.toml {key} = \"{relative}\": no such file in {}", self.dir.display()));
+        }
+        Ok(Some(path))
     }
 
     /// The host build of the app's library, which the bindings are generated from.
@@ -899,6 +939,28 @@ mod tests {
         for bad in ["/home/me/project", "../../etc", "com/example/app", "com..app", ".com.example", "com.example.", "app", "", "com.1app", "com.example.my-app", "com.exa mple"] {
             assert!(check_id(bad).unwrap_err().contains("com.example.app"), "{bad}");
         }
+    }
+
+    #[test]
+    fn min_sdk_is_24_at_the_lowest() {
+        assert_eq!(check_min_sdk(24), Ok(()));
+        assert_eq!(check_min_sdk(default_min_sdk()), Ok(()));
+        assert_eq!(check_min_sdk(23), Err("min-sdk = 23, and twinui runs on API 24 and up: raise it".into()));
+    }
+
+    #[test]
+    fn androids_icon_has_one_background() {
+        let mut app: AppConfig = toml::from_str("id = \"com.example.app\"\nname = \"App\"\nversion = \"1.0\"\nbuild = 1\nroot = \"Home\"\n").unwrap();
+        assert_eq!(check_icon_background(&app), Ok(()));
+        app.icon_background = Some("#16574A".into());
+        assert_eq!(check_icon_background(&app), Ok(()));
+        app.android_icon_background = Some("assets/back.png".into());
+        assert_eq!(
+            check_icon_background(&app),
+            Err("icon-background = \"#16574A\" and android-icon-background = \"assets/back.png\": the icon has one background, a color or an image: remove one".into())
+        );
+        app.icon_background = None;
+        assert_eq!(check_icon_background(&app), Ok(()));
     }
 
     #[test]

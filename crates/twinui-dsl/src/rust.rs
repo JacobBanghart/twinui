@@ -360,6 +360,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
         });
     });
     let arrive_shared = (!params.is_empty()).then(|| quote!(model.__twinui_arrive();));
+    let saved_register = saved(&screen.item_struct, &route_name);
 
     quote! {
         #editor
@@ -524,6 +525,7 @@ pub fn emit(screen: &Screen) -> TokenStream {
                     let model = Self::new();
                     // A new language re-reads everything the screen shows.
                     #private::refresh_on_language(model.clone());
+                    #saved_register
                     #receive
                     model
                 }));
@@ -788,13 +790,58 @@ pub fn components_editor(components: &[crate::ast::Component]) -> TokenStream {
     quote!(#(#items)*)
 }
 
-/// The state struct without its `#[param]` attributes, and the fields that had one: the
-/// screen's route parameters.
+/// The model's `#[saved]` fields, as it's made: twinui::saved reads them for the platform to
+/// keep, and gives them back in a new process (at once, if they were waiting for it).
+fn saved(item: &syn::ItemStruct, screen: &str) -> Option<TokenStream> {
+    let syn::Fields::Named(named) = &item.fields else { return None };
+    let fields: Vec<&syn::Field> = named.named.iter().filter(|f| f.attrs.iter().any(|a| a.path().is_ident("saved"))).collect();
+    if fields.is_empty() {
+        return None;
+    }
+    let saves = fields.iter().map(|field| {
+        let ident = field.ident.as_ref().expect("named");
+        let key = ident.to_string();
+        // At the field's type: rustc's error for a type that isn't Saved points there.
+        quote::quote_spanned!(field.ty.span()=> (::std::string::String::from(#key), ::twinui::saved::Saved::save(&state.#ident)))
+    });
+    let restores = fields.iter().map(|field| {
+        let ident = field.ident.as_ref().expect("named");
+        let key = ident.to_string();
+        quote! {
+            #key => if let ::std::option::Option::Some(value) = ::twinui::saved::__value(#screen, #key, text) {
+                state.#ident = value;
+            },
+        }
+    });
+    Some(quote! {
+        {
+            let saving = model.clone();
+            let restoring = model.clone();
+            ::twinui::saved::__register(
+                #screen,
+                move || saving.with_state(|state| ::std::vec![#(#saves),*]),
+                move |fields| restoring.update(|state| {
+                    for (field, text) in fields {
+                        match field.as_str() {
+                            #(#restores)*
+                            // A field the app no longer saves.
+                            _ => {}
+                        }
+                    }
+                }),
+            );
+        }
+    })
+}
+
+/// The state struct without its `#[param]` and `#[saved]` attributes, and the fields that had a
+/// `#[param]`: the screen's route parameters.
 fn route_params(item: &syn::ItemStruct) -> (syn::ItemStruct, Vec<syn::Field>) {
     let mut item = item.clone();
     let mut params = Vec::new();
     if let syn::Fields::Named(named) = &mut item.fields {
         for field in &mut named.named {
+            field.attrs.retain(|attr| !attr.path().is_ident("saved"));
             let before = field.attrs.len();
             field.attrs.retain(|attr| !attr.path().is_ident("param"));
             if field.attrs.len() != before {

@@ -1289,3 +1289,22 @@ fn a_text_block_holds_only_spans() {
     });
     assert!(message.contains("a Text's block holds Spans (and `for` and `if` around them), not Icon"), "{message}");
 }
+
+#[test]
+fn custom_actions_are_named_pairs() {
+    let message = errors(quote! {
+        struct S { n: i32 }
+        impl S { fn go(&mut self) {} }
+        view { Row(actions: [go]) { Text("x") } }
+    });
+    assert!(message.contains("`actions:` takes `[(\"Name\", action), …]`"), "{message}");
+}
+
+#[test]
+fn a_sheet_needs_its_dismissal() {
+    let message = errors(quote! {
+        struct S { up: bool }
+        view { Column { Modal(shown: up, sheet: true) { Text("x") } } }
+    });
+    assert!(message.contains("a sheet is dragged down to dismiss it: give it `on_dismiss:`"), "{message}");
+}
