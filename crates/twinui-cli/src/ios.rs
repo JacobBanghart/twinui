@@ -108,7 +108,7 @@ pub fn generate(project: &Project, perf: bool) -> Result<PathBuf, String> {
     // What the capabilities ask the app's Info.plist for (usage descriptions), from twinui.toml.
     let mut info_settings = String::new();
     for capability in &project.capabilities {
-        for (key, setting) in &capability.meta.ios_info {
+        for (key, setting) in capability.ios_info() {
             let value = project.setting(capability, setting, "iOS shows it when asking for the permission")?;
             info_settings.push_str(&format!("        INFOPLIST_KEY_{key}: \"{}\"\n", value.replace('\\', "\\\\").replace('"', "\\\"")));
         }
@@ -319,7 +319,7 @@ fn localizations(project: &Project, out: &Path) -> Result<(String, String), Stri
         let name = project.words(&project.config.app.name, Some(&locale))?;
         let mut lines = vec![format!("\"CFBundleDisplayName\" = \"{}\";", strings(&name)), format!("\"CFBundleName\" = \"{}\";", strings(&name))];
         for capability in &project.capabilities {
-            for (key, setting) in &capability.meta.ios_info {
+            for (key, setting) in capability.ios_info() {
                 let words = project.setting_words(capability, setting, "iOS shows it when asking for the permission")?;
                 lines.push(format!("\"{key}\" = \"{}\";", strings(&project.words(&words, Some(&locale))?)));
             }

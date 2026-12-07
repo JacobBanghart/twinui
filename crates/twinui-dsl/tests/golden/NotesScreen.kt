@@ -338,11 +338,23 @@ fun NotesScreen(modifier: Modifier = Modifier, store: NotesStore = NotesStore.sh
                         Text("Call")
                     }
                 }
-                TextButton(
-                    onClick = { store.model.notificationSettings() },
-                    modifier = Modifier.testTag("notes-notification-settings"),
+                Row(
+                    modifier = Modifier,
+                    horizontalArrangement = Arrangement.spacedBy(0.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Notification settings")
+                    TextButton(
+                        onClick = { store.model.notificationSettings() },
+                        modifier = Modifier.testTag("notes-notification-settings"),
+                    ) {
+                        Text("Notification settings")
+                    }
+                    TextButton(
+                        onClick = { store.model.pickNumber() },
+                        modifier = Modifier.testTag("notes-pick-number"),
+                    ) {
+                        Text("Pick a number")
+                    }
                 }
                 Row(
                     modifier = Modifier,

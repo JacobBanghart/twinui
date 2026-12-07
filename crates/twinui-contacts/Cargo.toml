@@ -11,6 +11,14 @@ log = "0.4"
 twinui.workspace = true
 uniffi.workspace = true
 
+[features]
+default = ["address-book"]
+# Reading the address book: pick (a contact, which Android reads with the permission), find,
+# permission and request_permission. It's what asks the app for READ_CONTACTS and WRITE_CONTACTS
+# (Android) and NSContactsUsageDescription (iOS). pick_phone needs neither: an app that only
+# picks numbers turns it off (default-features = false) and asks for nothing.
+address-book = []
+
 [package.metadata.twinui]
 name = "contacts"
 android-namespace = "dev.twinui.contacts"
@@ -19,6 +27,13 @@ android-install = "dev.twinui.contacts.TwinContacts.install"
 android-dependencies = ["androidx.activity:activity-ktx:1.13.0"]
 ios-install = "TwinContacts.install"
 ios-frameworks = ["ContactsUI"]
+
+# Reading the picked person's name and number (pick) and looking people up (find). WRITE_CONTACTS
+# asks with it, so the system shows one prompt for the contacts group.
+[package.metadata.twinui.android-features.address-book]
+permissions = ["android.permission.READ_CONTACTS", "android.permission.WRITE_CONTACTS"]
+
 # find reads the address book through CNContactStore, which iOS allows only with a usage string
-# (the picker needs none). Required: twinui.toml [contacts] contacts-reason.
-ios-info = { NSContactsUsageDescription = "contacts-reason" }
+# (the pickers need none). Required with the feature: twinui.toml [contacts] contacts-reason.
+[package.metadata.twinui.ios-features.address-book]
+info = { NSContactsUsageDescription = "contacts-reason" }

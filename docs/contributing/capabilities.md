@@ -78,12 +78,13 @@ What the CLI does with each (all in `crates/twinui-cli/src/`):
 | `android-resources-if` | switches: an optional `true`/`false` key in the capability's twinui.toml section → `string/<name>` and `bool/<name>` resources written with raw values (`@null`, `true`) when it's true; absent or false writes nothing. twinui-accessibility's `dynamic` drops its XML's package filter this way | — |
 | `android-compose` | the module gets Compose (only the runtime uses it today) | — |
 | `android-cxx-shared` | `cargo ndk --link-libcxx-shared`: the NDK's `libc++_shared.so` ships beside the app's library (native C++ inside, twinui-whisper's whisper.cpp) | — |
-| `android-features.<feature>` | dependencies, repositories and network-security only when the app turns that Cargo feature on (twinui-http's `platform-verifier`) | — |
+| `android-features.<feature>` | dependencies, repositories, network-security and `permissions` (`<uses-permission>` in the app's own manifest) only when the app turns that Cargo feature on (twinui-http's `platform-verifier`, twinui-contacts' `address-book`). A permission only some of a capability's API needs goes here, not in its module's manifest, which every app would merge | — |
 | `ios-install` | — | `<that>()` in `TwinApp.init` |
 | `ios-frameworks` | — | `-framework` linker flags |
 | `ios-entitlements` | — | each key as `<true/>` in `<App>.entitlements` |
 | `ios-info` | — | `INFOPLIST_KEY_<key>` build settings from twinui.toml, and `InfoPlist.strings` per language when the value is `{ t = "ns:key" }` |
 | `ios-packages` | — | XcodeGen `packages`, linked to the app |
+| `ios-features.<feature>` | — | `info`: `ios-info` keys only when the app turns that Cargo feature on (twinui-contacts' `address-book` needs `contacts-reason`) |
 
 `CapabilityMeta` is `deny_unknown_fields`, so a misspelled key is an error when the app generates.
 

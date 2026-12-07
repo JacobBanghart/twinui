@@ -1157,6 +1157,7 @@ name = "notes"
 version = "0.2.0"
 dependencies = [
  "twinui",
+ "twinui-contacts",
  "twinui-links",
  "twinui-notifications",
  "uniffi",

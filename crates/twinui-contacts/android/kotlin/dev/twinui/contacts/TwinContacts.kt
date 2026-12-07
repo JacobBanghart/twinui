@@ -24,18 +24,29 @@ import uniffi.twinui_contacts.installContactsPlatform
 import java.util.concurrent.Executors
 
 /**
- * twinui-contacts on Android: the contacts permission, then the system's contact list. Both are
- * [TwinResult]s, so an answer that comes back after the activity was recreated still arrives.
+ * twinui-contacts on Android: the system's phone-number picker, which grants the app the one
+ * entry picked and needs no permission (pick_phone); or the contacts permission, then the
+ * system's contact list (pick). Each is a [TwinResult], so an answer that comes back after the
+ * activity was recreated still arrives.
  */
 object TwinContacts {
     private lateinit var picker: TwinResult<Intent, androidx.activity.result.ActivityResult>
+    private lateinit var phonePicker: TwinResult<Intent, androidx.activity.result.ActivityResult>
     private lateinit var permission: TwinResult<Array<String>, Map<String, Boolean>>
     /** The permission alone (request_permission), without the picker after it. */
     private lateinit var permissionOnly: TwinResult<Array<String>, Map<String, Boolean>>
     private lateinit var application: Application
 
+    /** Reading the provider: off the main thread. */
+    private val lookups = Executors.newSingleThreadExecutor { Thread(it, "twinui-contacts") }
+
     fun install(application: Application) {
         this.application = application
+        phonePicker = TwinResult(application, "twinui-contacts-pick-phone", ActivityResultContracts.StartActivityForResult()) { _, result ->
+            val entry = result.data?.data ?: return@TwinResult contactsPicked(Pick.Cancelled)
+            // The picker granted the app this one entry (FLAG_GRANT_READ_URI_PERMISSION).
+            lookups.execute { contactsPicked(runCatching { Adapter.readPhone(application, entry) }.getOrElse { Pick.Failed }) }
+        }
         picker = TwinResult(application, "twinui-contacts-pick", ActivityResultContracts.StartActivityForResult()) { activity, result ->
             val id = result.data?.data?.lastPathSegment ?: return@TwinResult contactsPicked(Pick.Cancelled)
             contactsPicked(runCatching { Adapter.read(activity, id) }.getOrElse { Pick.Failed })
@@ -58,7 +69,17 @@ object TwinContacts {
     private object Adapter : ContactsPlatform {
         private val main = Handler(Looper.getMainLooper())
 
-        private val lookups = Executors.newSingleThreadExecutor { Thread(it, "twinui-contacts") }
+        override fun pickPhone() {
+            main.post {
+                val numbers = Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)
+                val shown = try {
+                    phonePicker.launch(numbers)
+                } catch (e: android.content.ActivityNotFoundException) {
+                    false // No contacts app (a work profile without one, say).
+                }
+                if (!shown) contactsPicked(Pick.Failed)
+            }
+        }
 
         override fun pick() {
             main.post {
@@ -128,6 +149,14 @@ object TwinContacts {
             return people.map { (id, display) ->
                 ContactMatch(display, phones[id].orEmpty().sortedByDescending { it.first }.map { it.second })
             }
+        }
+
+        /** The picked number's entry: its contact's display name and the number. */
+        fun readPhone(context: Context, entry: Uri): Pick {
+            val projection = arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER)
+            return context.contentResolver.query(entry, projection, null, null, null)?.use {
+                if (it.moveToFirst()) Pick.Picked(it.getString(0).orEmpty().trim(), it.getString(1).orEmpty().trim()) else Pick.Failed
+            } ?: Pick.Failed
         }
 
         /** The person's display name and first non-empty phone number. */

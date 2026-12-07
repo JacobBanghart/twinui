@@ -23,6 +23,9 @@ impl ContactsPlatform for Phone {
     fn pick(&self) {
         *self.contact_pickers.lock().unwrap() += 1;
     }
+    fn pick_phone(&self) {
+        unreachable!("this example picks contacts")
+    }
     fn permission(&self) -> twinui_contacts::ContactsPermission {
         twinui_contacts::ContactsPermission::Granted
     }

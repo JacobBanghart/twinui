@@ -167,6 +167,19 @@ twinui::screen! {
             self.status = "Focus stopped".into();
         }
 
+        /// A number from the phone's contacts, picked in the system's picker, with no permission.
+        fn pick_number(&mut self) {
+            twinui_contacts::pick_phone(|pick| {
+                NotesModel::shared().update(|notes| {
+                    notes.status = match pick {
+                        twinui_contacts::Pick::Picked { name, phone } => format!("Picked {name}, {phone}"),
+                        twinui_contacts::Pick::Cancelled => "No number picked".into(),
+                        twinui_contacts::Pick::Denied | twinui_contacts::Pick::Failed => "The number picker failed".into(),
+                    }
+                });
+            });
+        }
+
         fn call(&mut self) {
             twinui_links::dial("+1 555 0100", |opened| {
                 NotesModel::shared().update(|notes| notes.status = if opened { "Dialing support" } else { "No dialer on this phone" }.into());
@@ -213,7 +226,10 @@ twinui::screen! {
                     Button("Stop", action: stop_focus, style: plain)
                     Button("Call", action: call, style: plain)
                 }
-                Button("Notification settings", action: notification_settings, style: plain, id: "notes-notification-settings")
+                Row(gap: 0) {
+                    Button("Notification settings", action: notification_settings, style: plain, id: "notes-notification-settings")
+                    Button("Pick a number", action: pick_number, style: plain, id: "notes-pick-number")
+                }
                 Row(gap: 8) {
                     Text(status_line, style: caption, upper: true, id: "notes-status", fill: true)
                     Button("Clear", action: clear, style: destructive, id: "notes-clear")

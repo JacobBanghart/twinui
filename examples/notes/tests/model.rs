@@ -113,6 +113,7 @@ mod capabilities {
     use std::sync::{Arc, Mutex};
 
     use notes::NotesModel;
+    use twinui_contacts::{ContactsPlatform, Pick};
     use twinui_links::LinksPlatform;
     use twinui_notifications::{Alert, Channel, LegacyIds, LegacyTap, NotificationsPlatform, Ongoing};
 
@@ -126,6 +127,7 @@ mod capabilities {
         exact_pages: Mutex<u32>,
         settings_pages: Mutex<u32>,
         watched: Mutex<Vec<String>>,
+        number_pickers: Mutex<u32>,
     }
 
     impl NotificationsPlatform for Phone {
@@ -164,6 +166,20 @@ mod capabilities {
         fn watch_extras(&self, names: Vec<String>) {
             *self.watched.lock().unwrap() = names;
         }
+    }
+
+    impl ContactsPlatform for Phone {
+        fn pick(&self) {
+            unreachable!("Notes picks numbers, not contacts")
+        }
+        fn pick_phone(&self) {
+            *self.number_pickers.lock().unwrap() += 1;
+        }
+        fn permission(&self) -> twinui_contacts::ContactsPermission {
+            unreachable!("Notes never reads the address book")
+        }
+        fn request_permission(&self) {}
+        fn find(&self, _: u64, _: String) {}
     }
 
     impl LinksPlatform for Phone {
@@ -255,6 +271,20 @@ mod capabilities {
         twinui_notifications::notification_opened(2);
         twinui::task::settle();
         assert_ne!(model.status_line(), "Opened from the reminder");
+    }
+
+    /// The number picker, then what the person picked on the status line.
+    #[test]
+    fn a_picked_number_shows() {
+        let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let phone = Arc::new(Phone::default());
+        twinui_contacts::install_contacts_platform(phone.clone());
+        let model = NotesModel::shared();
+        model.pick_number();
+        assert_eq!(*phone.number_pickers.lock().unwrap(), 1);
+        twinui_contacts::contacts_picked(Pick::Picked { name: "Ada Lovelace".into(), phone: "+1 555 0100".into() });
+        twinui::task::settle();
+        assert_eq!(model.status_line(), "Picked Ada Lovelace, +1 555 0100");
     }
 
     /// The settings button opens the system's page; a tap on a reminder an earlier Notes posted

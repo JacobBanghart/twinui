@@ -193,15 +193,26 @@ struct NotesScreen: View {
                     }
                         .buttonStyle(.borderless)
                 }
-                Button {
-                    store.model.notificationSettings()
-                } label: {
-                    Text("Notification settings")
-                        .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
-                        .frame(minWidth: 58, minHeight: 40)
+                HStack(spacing: 0) {
+                    Button {
+                        store.model.notificationSettings()
+                    } label: {
+                        Text("Notification settings")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
+                    }
+                        .buttonStyle(.borderless)
+                        .accessibilityIdentifier("notes-notification-settings")
+                    Button {
+                        store.model.pickNumber()
+                    } label: {
+                        Text("Pick a number")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
+                    }
+                        .buttonStyle(.borderless)
+                        .accessibilityIdentifier("notes-pick-number")
                 }
-                    .buttonStyle(.borderless)
-                    .accessibilityIdentifier("notes-notification-settings")
                 HStack(spacing: 8) {
                     Text(store.statusLine)
                         .font(.caption)

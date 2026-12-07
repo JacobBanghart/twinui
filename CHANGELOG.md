@@ -14,6 +14,7 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
   have default methods): a test fake implements them.
 - **twinui-photos:** `PhotosPlatform::pick` takes a `PickOptions` too: a test fake adds the
   parameter.
+- **twinui-contacts:** `ContactsPlatform` gains `pick_phone`: a test fake implements it.
 - **twinui-notifications:** `NotificationsPlatform` gains `open_settings`, `cancel_legacy`,
   `delete_channel` and `watch_extras`: a test fake implements them.
 
@@ -33,6 +34,15 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
 - **twinui-photos:** `pick_with(source, PickOptions { max_side: Some(1024) }, …)` caps the
   photo's longest side (Android's cropper `RESIZE_INSIDE`, iOS scales before encoding), so a
   50 MP camera's photo isn't a 7,000 px JPEG.
+- **twinui-contacts:** `pick_phone(|pick| …)`: the person picks one phone number in the
+  system's picker (Android's `ACTION_PICK` on the phone numbers, which grants the app that entry;
+  iOS's contact picker on the phone numbers), and the app gets that number and the name, with no
+  permission on either platform. Permissions are opt-in: `pick`, `find`, `permission` and
+  `request_permission` are the `address-book` feature, on by default, which brings
+  READ_CONTACTS and WRITE_CONTACTS (in the app's manifest, no longer the module's) and
+  `[contacts] contacts-reason`. An app that only picks numbers sets `default-features = false`
+  and asks for nothing. Capabilities can put permissions and Info.plist keys behind a feature
+  (`android-features.<f>.permissions`, `ios-features.<f>.info`).
 - **twinui-notifications:** `[notifications] small-icon` in twinui.toml: the app's status-bar
   icon on Android (a vector drawable, PNG or WebP) in place of twinui's bell. Capabilities take
   such a file through `android-drawables` in `[package.metadata.twinui]`.
@@ -115,6 +125,7 @@ twinui-notifications 4); the runtime crate `twinui` passes.
   `NotificationsPlatform` gains `exact_alarms`: fakes change. 684000b, f427d90
 - **twinui-photos:** `PhotosPlatform::pick` takes a `PickOptions` too: a test fake adds the
   parameter.
+- **twinui-contacts:** `ContactsPlatform` gains `pick_phone`: a test fake implements it.
 - **twinui-notifications:** `NotificationsPlatform` gains `open_exact_alarm_settings`: fakes
   change.
 - **Backup is off:** a generated Android app has `android:allowBackup="false"` and data-extraction

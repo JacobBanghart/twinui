@@ -1,7 +1,18 @@
-//! Pick a person from the address book with the platform's own picker: Android asks for the
-//! contacts permission first and shows its contact list; iOS shows CNContactPickerViewController
-//! (no permission: the picker runs outside the app). The answer comes back to a closure, on the UI
-//! thread and outside any action, never before `pick` returns, so it may update a screen.
+//! Pick a person from the address book with the platform's own picker. The answer comes back to a
+//! closure, on the UI thread and outside any action, never before the call returns, so it may
+//! update a screen.
+//!
+//! - [`pick_phone`]: the person picks one phone number, in the system's picker, and the app
+//!   gets it and their name with no permission on either platform (Android's phone picker
+//!   grants the app that one entry; iOS's CNContactPickerViewController runs outside the app).
+//! - [`pick`]: a person and their first number. Android asks for the contacts permission first
+//!   and shows its contact list; iOS shows the same picker as `pick_phone`, without a permission.
+//!
+//! **Permissions are opt-in.** Reading the address book (`pick` on Android, [`find`],
+//! [`permission`], [`request_permission`]) is the `address-book` feature, on by default: it adds
+//! READ_CONTACTS and WRITE_CONTACTS to the Android manifest and needs `[contacts]
+//! contacts-reason` for iOS. An app that only calls `pick_phone` turns it off
+//! (`default-features = false`), and its manifest and Info.plist ask for nothing.
 //!
 //! One picker at a time: a `pick` while one is showing (a double tap) shows nothing and answers
 //! [`Pick::Cancelled`] at once; the picker that's up keeps its answer.
@@ -11,6 +22,10 @@
 //! [`request_permission`] asks for from the app's action; `find` never prompts.
 //!
 //! ```ignore
+//! twinui_contacts::pick_phone(|pick| match pick {
+//!     Pick::Picked { name, phone } => …,   // the number they chose
+//!     Pick::Cancelled | Pick::Failed | Pick::Denied => {}
+//! });
 //! twinui_contacts::pick(|pick| match pick {
 //!     Pick::Picked { name, phone } => …,
 //!     Pick::Denied => …,
@@ -24,7 +39,7 @@
 //! ```
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 uniffi::setup_scaffolding!();
@@ -32,9 +47,10 @@ uniffi::setup_scaffolding!();
 /// How a pick ended.
 #[derive(uniffi::Enum, Clone, Debug, PartialEq)]
 pub enum Pick {
-    /// The person's name and their first phone number (either may be empty).
+    /// The person's name and a phone number: the one they chose ([`pick_phone`]), or their first
+    /// ([`pick`]). Either may be empty.
     Picked { name: String, phone: String },
-    /// The app may not read the address book.
+    /// The app may not read the address book ([`pick`] on Android; never from [`pick_phone`]).
     Denied,
     Cancelled,
     /// Something went wrong reading the person.
@@ -97,6 +113,9 @@ impl std::error::Error for ContactsError {}
 pub trait ContactsPlatform: Send + Sync {
     /// Shows the picker; the answer comes back through [`contacts_picked`].
     fn pick(&self);
+    /// Shows the phone-number picker, without a permission; the answer comes back through
+    /// [`contacts_picked`].
+    fn pick_phone(&self);
     /// The address book permission now; never prompts.
     fn permission(&self) -> ContactsPermission;
     /// The system's prompt; the answer comes back through [`contacts_permission_answered`].
@@ -114,6 +133,7 @@ static PERMISSION_ANSWER: Mutex<Option<PermissionAnswer>> = Mutex::new(None);
 type Found = Box<dyn FnOnce(Result<Vec<ContactMatch>, ContactsError>) + Send>;
 /// What's waiting for a lookup, by id, with the name it asked for (to rank the answer).
 static FINDING: Mutex<Option<HashMap<u64, (String, Found)>>> = Mutex::new(None);
+#[cfg_attr(not(feature = "address-book"), allow(dead_code))]
 static NEXT_FIND: AtomicU64 = AtomicU64::new(1);
 
 /// Called by the native adapter at startup, and by tests with a fake.
@@ -124,7 +144,23 @@ pub fn install_contacts_platform(platform: Arc<dyn ContactsPlatform>) {
 
 /// Shows the picker; `answer` gets how it ended. While one is showing, shows nothing and answers
 /// [`Pick::Cancelled`].
+#[cfg(feature = "address-book")]
 pub fn pick(answer: impl FnOnce(Pick) + Send + 'static) {
+    show(answer, |platform| platform.pick());
+}
+
+/// Shows the system's picker of phone numbers: the person picks a contact's number, and `answer`
+/// gets it and the contact's name, with no permission on either platform: Android's picker
+/// (`ACTION_PICK` on the phone numbers) grants the app that one entry, iOS's
+/// CNContactPickerViewController runs outside the app. People without a number can't be
+/// picked. One picker at a time, shared with [`pick`]: while one is showing, shows nothing and
+/// answers [`Pick::Cancelled`].
+pub fn pick_phone(answer: impl FnOnce(Pick) + Send + 'static) {
+    show(answer, |platform| platform.pick_phone());
+}
+
+/// One picker at a time: `answer` waits for the picker `open` shows.
+fn show(answer: impl FnOnce(Pick) + Send + 'static, open: impl FnOnce(&dyn ContactsPlatform)) {
     {
         let mut waiting = ANSWER.lock().unwrap_or_else(PoisonError::into_inner);
         if waiting.is_some() {
@@ -135,7 +171,7 @@ pub fn pick(answer: impl FnOnce(Pick) + Send + 'static) {
     }
     let platform = PLATFORM.read().unwrap_or_else(PoisonError::into_inner).clone();
     match platform {
-        Some(platform) => platform.pick(),
+        Some(platform) => open(platform.as_ref()),
         None => {
             log::warn!("twinui-contacts: no platform installed");
             contacts_picked(Pick::Failed);
@@ -152,12 +188,14 @@ pub fn contacts_picked(pick: Pick) {
     }
 }
 
+#[cfg_attr(not(feature = "address-book"), allow(dead_code))]
 fn platform() -> Option<Arc<dyn ContactsPlatform>> {
     PLATFORM.read().unwrap_or_else(PoisonError::into_inner).clone()
 }
 
 /// Whether the app may read the address book now. Never prompts. Undetermined with no platform.
 /// (Android's; iOS's picker needs none, so `pick` works whatever this says.)
+#[cfg(feature = "address-book")]
 pub fn permission() -> ContactsPermission {
     platform().map_or(ContactsPermission::Undetermined, |p| p.permission())
 }
@@ -166,6 +204,7 @@ pub fn permission() -> ContactsPermission {
 /// gets the permission after, on the UI thread and outside any action, never before this
 /// returns. Granted already, or the system won't prompt again: that, without a prompt. One
 /// prompt at a time.
+#[cfg(feature = "address-book")]
 pub fn request_permission(answer: impl FnOnce(ContactsPermission) + Send + 'static) {
     let Some(platform) = platform() else {
         return twinui::task::on_main(move || answer(ContactsPermission::Denied));
@@ -197,6 +236,7 @@ pub fn contacts_permission_answered(permission: ContactsPermission) {
 /// [`rank`]); empty when there's none. `answer` runs on the UI thread and outside any action,
 /// never before this returns. Never prompts: without the permission it answers
 /// `Err(ContactsError::Denied)`.
+#[cfg(feature = "address-book")]
 pub fn find(name: &str, answer: impl FnOnce(Result<Vec<ContactMatch>, ContactsError>) + Send + 'static) {
     let Some(platform) = platform() else {
         log::warn!("twinui-contacts: no platform installed");
@@ -209,7 +249,7 @@ pub fn find(name: &str, answer: impl FnOnce(Result<Vec<ContactMatch>, ContactsEr
     if platform.permission() != ContactsPermission::Granted {
         return twinui::task::on_main(move || answer(Err(ContactsError::Denied)));
     }
-    let id = NEXT_FIND.fetch_add(1, Ordering::SeqCst);
+    let id = NEXT_FIND.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     FINDING.lock().unwrap_or_else(PoisonError::into_inner).get_or_insert_default().insert(id, (name.clone(), Box::new(answer)));
     platform.find(id, name);
 }
@@ -276,6 +316,9 @@ mod tests {
         fn pick(&self) {
             contacts_picked(Pick::Picked { name: "Ada Lovelace".into(), phone: "+15550100100".into() });
         }
+        fn pick_phone(&self) {
+            contacts_picked(Pick::Picked { name: "Ada Lovelace".into(), phone: "+44 20 7946 0000".into() });
+        }
         fn permission(&self) -> ContactsPermission {
             ContactsPermission::Granted
         }
@@ -317,6 +360,9 @@ mod tests {
         fn pick(&self) {
             *self.0.lock().unwrap() += 1;
         }
+        fn pick_phone(&self) {
+            *self.0.lock().unwrap() += 1;
+        }
         fn permission(&self) -> ContactsPermission {
             ContactsPermission::Denied
         }
@@ -356,6 +402,31 @@ mod tests {
         contacts_picked(Pick::Cancelled);
         twinui::task::settle();
         assert_eq!(got.lock().unwrap().last(), Some(&("third", Pick::Cancelled)));
+    }
+
+    /// The number picker answers like the contact picker, and shares its one-at-a-time: a phone
+    /// pick while a contact pick shows is Cancelled.
+    #[test]
+    fn a_picked_number_comes_back_and_shares_the_one_picker() {
+        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+        install_contacts_platform(Arc::new(Fake));
+        let got = Arc::new(Mutex::new(None));
+        let seen = got.clone();
+        pick_phone(move |p| *seen.lock().unwrap() = Some(p));
+        assert_eq!(*got.lock().unwrap(), None, "never before pick_phone returns");
+        twinui::task::settle();
+        assert_eq!(*got.lock().unwrap(), Some(Pick::Picked { name: "Ada Lovelace".into(), phone: "+44 20 7946 0000".into() }));
+
+        let showing = Arc::new(Showing::default());
+        install_contacts_platform(showing.clone());
+        let got = Arc::new(Mutex::new(Vec::new()));
+        let (first, second) = (got.clone(), got.clone());
+        pick(move |p| first.lock().unwrap().push(("contact", p)));
+        pick_phone(move |p| second.lock().unwrap().push(("phone", p)));
+        assert_eq!(*showing.0.lock().unwrap(), 1, "one picker");
+        contacts_picked(Pick::Cancelled);
+        twinui::task::settle();
+        assert_eq!(*got.lock().unwrap(), [("phone", Pick::Cancelled), ("contact", Pick::Cancelled)]);
     }
 
     #[test]

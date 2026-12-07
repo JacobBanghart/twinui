@@ -72,7 +72,7 @@ maestro test flows/
   |---|---|
   | `twinui-links` | open URLs, dial, compose texts |
   | `twinui-notifications` | alerts at a time, an ongoing countdown, tap-to-open |
-  | `twinui-contacts` | pick contacts with the platform's picker; look people up by name |
+  | `twinui-contacts` | pick a phone number or a contact with the platform's picker; look people up by name |
   | `twinui-photos` | a photo from the camera or the library |
   | `twinui-haptics` | warning, error and alarm haptics |
   | `twinui-http` | HTTP through the platform's client, with certificate pins |

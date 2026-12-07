@@ -16,4 +16,7 @@ twinui = { workspace = true, features = ["canvas"] }
 # Capabilities: depending on one is all it takes; twinui puts its native side in the app.
 twinui-links.workspace = true
 twinui-notifications.workspace = true
+# The phone-number picker only: without the address-book feature the app asks for no contacts
+# permission (its manifest has none).
+twinui-contacts = { path = "../../crates/twinui-contacts", default-features = false }
 uniffi.workspace = true
