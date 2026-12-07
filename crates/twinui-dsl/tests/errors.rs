@@ -1252,3 +1252,22 @@ fn a_badge_shows_what_a_text_shows() {
     });
     assert!(!message.is_empty(), "{message}");
 }
+
+#[test]
+fn a_checked_row_needs_the_action_that_toggles_it() {
+    let message = errors(quote! {
+        struct S { done: bool }
+        view { Row(checked: done) { Text("Step") } }
+    });
+    assert!(message.contains("`checked:` makes it a checkbox that its `action:` toggles, and it has none"), "{message}");
+}
+
+#[test]
+fn checked_takes_a_bool() {
+    let message = errors(quote! {
+        struct S { done: i32 }
+        impl S { fn flip(&mut self) {} }
+        view { Row(checked: done, action: flip) { Text("Step") } }
+    });
+    assert!(message.contains("`checked:`") && message.contains("bool"), "{message}");
+}

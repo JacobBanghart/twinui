@@ -650,9 +650,22 @@ fn dress(code: &mut Code, style: &Style, frame: Frame) {
             if let Some(label) = &style.label {
                 code.line(format!(".accessibilityLabel({})", words(label)));
             }
+            if let Some(checked) = &style.checked {
+                // VoiceOver's word for a checked row, as UIKit's own lists say it.
+                code.line(format!(".accessibilityAddTraits({} ? .isSelected : [])", test(checked)));
+            }
         } else if let Some(label) = &style.label {
             code.line(".accessibilityElement(children: .ignore)");
             code.line(format!(".accessibilityLabel({})", words(label)));
+        } else if frame.container && (style.value.is_some() || style.heading) {
+            // One element, as a Text is, to carry them: its children's words are its label.
+            code.line(".accessibilityElement(children: .combine)");
+        }
+        if let Some(value) = &style.value {
+            code.line(format!(".accessibilityValue({})", words(value)));
+        }
+        if style.heading {
+            code.line(".accessibilityAddTraits(.isHeader)");
         }
         if let Some(id) = &style.id {
             // A container that isn't an element gives its ID to everything in it, over their own.

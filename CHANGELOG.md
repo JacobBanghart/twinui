@@ -61,6 +61,18 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
 - **twinui-notifications:** `[notifications] small-icon` in twinui.toml: the app's status-bar
   icon on Android (a vector drawable, PNG or WebP) in place of twinui's bell. Capabilities take
   such a file through `android-drawables` in `[package.metadata.twinui]`.
+- **Views:** three accessibility attributes on Column, Row, Box, Flow, Card and Text.
+  `heading: true` makes it a heading TalkBack and VoiceOver jump between (Compose `heading()`,
+  SwiftUI `.isHeader`). `checked: done` (a bool of the state, or the row's: `checked:
+  step.done`) makes a tappable one a checkbox its `action:` toggles: Compose's `toggleable` with
+  the Checkbox role, SwiftUI's selected trait while checked. `value:` (words, or a String of the
+  state or the row) is what it's at, read after its words (Compose's state description, SwiftUI's
+  `accessibilityValue`): a checked row's "Done"/"Not done" in the app's words. They aren't shared
+  attributes: a component's parameter can still be called `heading` or `value`.
+
+### Generated code
+
+- Every screen imports `androidx.compose.ui.semantics.heading`.
 
 ### Changed
 

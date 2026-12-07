@@ -1590,3 +1590,38 @@ fn a_natural_toggle_keeps_its_width_on_android() {
     assert!(kotlin.contains("Text(\"Natural\")\n"), "{kotlin}");
     assert!(kotlin.contains("Text(\"Fills\", modifier = Modifier.weight(1f))"), "{kotlin}");
 }
+
+/// A heading, and a checklist whose rows are checkboxes with the app's words for their state.
+#[test]
+fn a_checked_row_is_a_checkbox_and_a_heading_is_one() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { steps: Vec<Step> }
+            struct Step { title: String, done: bool, state: String }
+            impl S { fn toggle(&mut self, index: u32) {} }
+            view {
+                Column {
+                    Text("Steps", heading: true)
+                    for step, index in steps {
+                        Row(action: toggle(index), checked: step.done, value: step.state) { Text(step.title) }
+                    }
+                }
+            }
+        },
+        None,
+    )
+    .unwrap();
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
+    for expected in [
+        "Modifier.semantics(mergeDescendants = true) { heading() }",
+        ".toggleable(value = step.done, role = Role.Checkbox) { store.model.toggle(index.toUInt()) }.semantics(mergeDescendants = true) { stateDescription = step.state }",
+    ] {
+        assert!(kotlin.contains(expected), "Kotlin lacks {expected}:\n{kotlin}");
+    }
+    assert!(!kotlin.contains("Role.Button"), "a checkbox isn't a button too:\n{kotlin}");
+    let swift = twinui_dsl::swift::emit(&screen);
+    for expected in [".accessibilityAddTraits(.isHeader)", ".accessibilityAddTraits(step.done ? .isSelected : [])", ".accessibilityValue(step.state)"] {
+        assert!(swift.contains(expected), "Swift lacks {expected}:\n{swift}");
+    }
+}

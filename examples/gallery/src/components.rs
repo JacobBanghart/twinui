@@ -4,7 +4,7 @@
 
 twinui::components! {
     component Caption(words, lines?) {
-        Text(words, style: label, color: muted, upper: true, lines: lines)
+        Text(words, style: label, color: muted, upper: true, lines: lines, heading: true)
     }
 
     // Children go where its body says `children`; `aside` is a named slot (`aside { … }` at a

@@ -25,6 +25,8 @@ pub enum Takes {
     Action,
     /// A bool of the state.
     Condition,
+    /// A bool of the state, or of the row (`item.done`).
+    Test,
     /// An f64 of the state, 0 to 1.
     Fraction,
     /// Words, or a String of the state.
@@ -47,6 +49,7 @@ impl Takes {
             Takes::Flag => "true or false".into(),
             Takes::Action => "an action".into(),
             Takes::Condition => "a bool field or method".into(),
+            Takes::Test => "a bool field or method, or the row item's (`item.done`)".into(),
             Takes::Fraction => "an f64 field or method, or an expression".into(),
             Takes::Label => "words or a String binding".into(),
             Takes::Own(what) => what.into(),
@@ -209,6 +212,9 @@ pub const ATTRIBUTES: &[Attribute] = &[
     attr("opacity", Number, BOXED, "Drawn at this opacity (0 to 1)."),
     attr("action", Action, TAPPABLE, "Tapping calls it; it's read as one element, as a button."),
     attr("label", Label, LABELED, "What screen readers and UI tests read for the whole of it, instead of its children's words."),
+    attr("value", Label, LABELED, "What it's at, read after its words: a checked row's \"Done\", a tally's \"3 of 5\"."),
+    attr("heading", Flag, LABELED, "Read as a heading: TalkBack and VoiceOver can jump from heading to heading."),
+    attr("checked", Test, LABELED, "A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state (\"Done\", \"Not done\") instead of the platform's."),
     attr("dimmed", Condition, TAPPABLE, "Dimmed to half while true, but still tappable."),
     attr("enabled", Condition, TAPPABLE, "Its `action:` can be tapped only while true; dimmed to half otherwise. It needs an `action:`, and nothing inside that takes taps of its own (iOS would stop those, and Android not)."),
     attr("padding", Number, &["Column", "Card", "Row", "Box", "Flow", "Text", "Image", "Photo", "Icon"], "Space inside, all round. Default 0; the `card` look's is 16."),

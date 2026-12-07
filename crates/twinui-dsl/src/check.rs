@@ -463,6 +463,12 @@ pub struct Modifiers {
     pub action: Option<ActionRef>,
     /// What TalkBack, VoiceOver and UI tests read for it, instead of its children's words.
     pub label: Option<TextSource>,
+    /// What it's at, read after its words (Compose's state description, SwiftUI's value).
+    pub value: Option<TextSource>,
+    /// Read as a heading.
+    pub heading: bool,
+    /// A checkbox, checked while this is true: its action toggles it.
+    pub checked: Option<Test>,
     pub padding: Edges,
 }
 
@@ -470,7 +476,7 @@ impl Modifiers {
     /// Whether it says nothing at all. Every field by name, so a new one doesn't compile until
     /// it's here.
     fn is_empty(&self) -> bool {
-        let Modifiers { id, margin, fill, hug, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, padding } = self;
+        let Modifiers { id, margin, fill, hug, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, value, heading, checked, padding } = self;
         id.is_none()
             && !fill
             && !hug
@@ -492,6 +498,9 @@ impl Modifiers {
             && opacity.is_none()
             && action.is_none()
             && label.is_none()
+            && value.is_none()
+            && !heading
+            && checked.is_none()
             && *padding == Edges::default()
     }
 }
@@ -899,6 +908,9 @@ impl Element {
                 }
                 if let Some(label) = &mut style.label {
                     source(label);
+                }
+                if let Some(value) = &mut style.value {
+                    source(value);
                 }
                 inner.rows_of_strings(lists, items);
                 return;
@@ -3939,6 +3951,9 @@ impl<'a> Checker<'a> {
                 self.error(node.kind.span(), "`enabled:` would stop what's inside it only on iOS: it says whether its own `action:` can be tapped. Choose what's inside with an `if`, or take `enabled:` off");
             }
         }
+        if style.checked.is_some() && style.action.is_none() {
+            self.error(node.kind.span(), "`checked:` makes it a checkbox that its `action:` toggles, and it has none: give it one");
+        }
         // A `for` is no element of its own: its id goes on what it writes for each row.
         if let (Some(id), Element::For { children, .. }) = (&id, &mut element) {
             *children = std::mem::take(children).into_iter().map(|child| child.tagged(id)).collect();
@@ -4538,6 +4553,7 @@ enum Got {
     Flag(bool),
     Action(ActionRef),
     Condition(Ident),
+    Test(Test),
     Fraction(Ident),
     /// What only its element knows how to read: the value as written.
     Own(Value),
@@ -4630,6 +4646,13 @@ impl Read {
         }
     }
 
+    fn test(&mut self, name: &str) -> Option<Test> {
+        match self.take(name)? {
+            Got::Test(t) => Some(t),
+            _ => panic!("`{name}` isn't a Test"),
+        }
+    }
+
     fn fraction(&mut self, name: &str) -> Option<Ident> {
         match self.take(name)? {
             Got::Fraction(f) => Some(f),
@@ -4702,6 +4725,11 @@ impl Read {
             opacity: shared!("opacity", number),
             action: shared!("action", action),
             label: shared!("label", words),
+            // Canvas's and Slider's `value:` are their own (a Canvas's a binding, a Slider's
+            // read in its arm first): the shared one is the containers' and Text's words.
+            value: if matches!(self.got.iter().find(|(n, _, _)| *n == "value"), Some((_, _, Some(Got::Words(_))))) { self.words("value") } else { None },
+            heading: self.shared("heading") && self.flag("heading"),
+            checked: shared!("checked", test),
             padding: self.edges("padding"),
         }
     }
@@ -4788,6 +4816,7 @@ impl<'n> Args<'n> {
             },
             Takes::Action => checker.action(&value).map(Got::Action),
             Takes::Condition => checker.condition(&value, &what, false).map(|(name, _)| Got::Condition(name)),
+            Takes::Test => checker.test(&value, false, &what).map(Got::Test),
             Takes::Fraction => checker.fraction(&value, &what).map(Got::Fraction),
             Takes::Own(_) => Some(Got::Own(value)),
         }

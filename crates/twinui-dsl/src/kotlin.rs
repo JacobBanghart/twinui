@@ -297,6 +297,7 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.ui.semantics.Role",
     "androidx.compose.ui.semantics.clearAndSetSemantics",
     "androidx.compose.ui.semantics.contentDescription",
+    "androidx.compose.ui.semantics.heading",
     "androidx.compose.ui.semantics.semantics",
     "androidx.compose.ui.semantics.stateDescription",
     "androidx.compose.ui.text.input.ImeAction",
@@ -721,20 +722,32 @@ fn around(style: &Style) -> String {
             out.push_str(&format!(".border({}, {}, {shape})", dp(&edge.width), paint(&edge.color)));
         }
     }
-    match (&style.action, &style.label) {
-        (Some(on_tap), label) => {
-            // Clickable merges the content: TalkBack reads it as one button.
-            let enabled = style.enabled.as_ref().map_or(String::new(), |e| format!("enabled = {}, ", state(e)));
-            out.push_str(&format!(".clickable({enabled}role = Role.Button) {{ {} }}", action(on_tap)));
-            if let Some(label) = label {
-                // One description for the whole of it (and UI tests find it there). After the
-                // clickable: a node's semantics are gathered from the end of the chain, and a
-                // clear drops what came after it, which here would be the click action.
-                out.push_str(&format!(".clearAndSetSemantics {{ contentDescription = {} }}", words(label)));
-            }
+    if let Some(on_tap) = &style.action {
+        // Clickable merges the content: TalkBack reads it as one button (or, checked, one
+        // checkbox, which a toggleable is).
+        let enabled = style.enabled.as_ref().map_or(String::new(), |e| format!("enabled = {}, ", state(e)));
+        match &style.checked {
+            Some(checked) => out.push_str(&format!(".toggleable(value = {}, {enabled}role = Role.Checkbox) {{ {} }}", test(checked), action(on_tap))),
+            None => out.push_str(&format!(".clickable({enabled}role = Role.Button) {{ {} }}", action(on_tap))),
         }
-        (None, Some(label)) => out.push_str(&format!(".clearAndSetSemantics {{ contentDescription = {} }}", words(label))),
-        (None, None) => {}
+    }
+    let mut read = Vec::new();
+    if let Some(label) = &style.label {
+        read.push(format!("contentDescription = {}", words(label)));
+    }
+    if let Some(value) = &style.value {
+        read.push(format!("stateDescription = {}", words(value)));
+    }
+    if style.heading {
+        read.push("heading()".to_string());
+    }
+    if !read.is_empty() {
+        // A label is one description for the whole of it (and UI tests find it there). After
+        // the clickable: a node's semantics are gathered from the end of the chain, and a clear
+        // drops what came after it, which here would be the click action.
+        // Without one, its children's words are its own, as a Text's are, so a heading reads them.
+        let clear = if style.label.is_some() { "clearAndSetSemantics" } else { "semantics(mergeDescendants = true)" };
+        out.push_str(&format!(".{clear} {{ {} }}", read.join("; ")));
     }
     out
 }

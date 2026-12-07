@@ -97,6 +97,11 @@ twinui::screen! {
         fn dismiss(&mut self) {
             self.open = false;
         }
+        fn check(&mut self, index: u32) {
+            if let Some(tile) = self.tiles.get_mut(index as usize) {
+                tile.done = !tile.done;
+            }
+        }
         fn remove(&mut self, index: u32) {
             if (index as usize) < self.tiles.len() {
                 self.tiles.remove(index as usize);
@@ -308,6 +313,7 @@ twinui::screen! {
                  padding_start: 3, padding_end: 4, min_width: 80, height: 40, background: card)
             Text("A tappable leaf", action: show, label: summary, enabled: on, dimmed: strict, padding: sm, border: accent)
             Text("Words of a label", label: "Grouped")
+            Column(heading: true, value: summary) { Text("A heading with a value") }
             Icon("star.fill", label: "Star", action: show, width: 48, height: 40, radius: 8, background: card, padding: 2,
                  margin_start: sm, id: "gallery-boxed-icon")
             Image(asset: "swatch.png", decorative: true, margin: 2, padding: 2, border: accent, action: show, id: "gallery-boxed-image")
@@ -409,6 +415,11 @@ twinui::screen! {
                         Text(format!("{}. {}", index + 1, tile.title), id: format!("gallery-tile-{index}"))
                         Text(t("gallery:row", title: tile.title))
                         Text("Done?", color: if tile.done { accent } else if tile.score > 5 { muted } else { accent })
+                    }
+                    // A checkbox row, its state worded by the app: its words are the row's.
+                    Row(action: check(index), checked: tile.done, value: tile.note, id: format!("gallery-check-{index}"), gap: sm) {
+                        Icon(if tile.done { "checkmark.circle.fill" } else { "info.circle" }, decorative: true)
+                        Text(tile.title)
                     }
                 }
             }

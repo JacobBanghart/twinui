@@ -119,6 +119,9 @@ Children top to bottom (SwiftUI `VStack`, Compose `Column`).
 | `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
 | `action` | an action | Tapping calls it; it's read as one element, as a button. |
 | `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
+| `value` | words or a String binding | What it's at, read after its words: a checked row's "Done", a tally's "3 of 5". |
+| `heading` | true or false | Read as a heading: TalkBack and VoiceOver can jump from heading to heading. |
+| `checked` | a bool field or method, or the row item's (`item.done`) | A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state ("Done", "Not done") instead of the platform's. |
 | `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
 | `enabled` | a bool field or method | Its `action:` can be tapped only while true; dimmed to half otherwise. It needs an `action:`, and nothing inside that takes taps of its own (iOS would stop those, and Android not). |
 | `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside, all round. Default 0; the `card` look's is 16. |
@@ -159,6 +162,9 @@ Children side by side, centered vertically (SwiftUI `HStack`, Compose `Row`).
 | `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
 | `action` | an action | Tapping calls it; it's read as one element, as a button. |
 | `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
+| `value` | words or a String binding | What it's at, read after its words: a checked row's "Done", a tally's "3 of 5". |
+| `heading` | true or false | Read as a heading: TalkBack and VoiceOver can jump from heading to heading. |
+| `checked` | a bool field or method, or the row item's (`item.done`) | A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state ("Done", "Not done") instead of the platform's. |
 | `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
 | `enabled` | a bool field or method | Its `action:` can be tapped only while true; dimmed to half otherwise. It needs an `action:`, and nothing inside that takes taps of its own (iOS would stop those, and Android not). |
 | `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside, all round. Default 0; the `card` look's is 16. |
@@ -197,6 +203,9 @@ Children layered on each other, each at its natural size (SwiftUI `ZStack`, Comp
 | `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
 | `action` | an action | Tapping calls it; it's read as one element, as a button. |
 | `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
+| `value` | words or a String binding | What it's at, read after its words: a checked row's "Done", a tally's "3 of 5". |
+| `heading` | true or false | Read as a heading: TalkBack and VoiceOver can jump from heading to heading. |
+| `checked` | a bool field or method, or the row item's (`item.done`) | A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state ("Done", "Not done") instead of the platform's. |
 | `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
 | `enabled` | a bool field or method | Its `action:` can be tapped only while true; dimmed to half otherwise. It needs an `action:`, and nothing inside that takes taps of its own (iOS would stop those, and Android not). |
 | `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside, all round. Default 0; the `card` look's is 16. |
@@ -233,6 +242,9 @@ Children in rows that wrap (chips), each at its natural size.
 | `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
 | `action` | an action | Tapping calls it; it's read as one element, as a button. |
 | `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
+| `value` | words or a String binding | What it's at, read after its words: a checked row's "Done", a tally's "3 of 5". |
+| `heading` | true or false | Read as a heading: TalkBack and VoiceOver can jump from heading to heading. |
+| `checked` | a bool field or method, or the row item's (`item.done`) | A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state ("Done", "Not done") instead of the platform's. |
 | `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
 | `enabled` | a bool field or method | Its `action:` can be tapped only while true; dimmed to half otherwise. It needs an `action:`, and nothing inside that takes taps of its own (iOS would stop those, and Android not). |
 | `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside, all round. Default 0; the `card` look's is 16. |
@@ -308,6 +320,9 @@ A vertically scrolling column.
 | `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
 | `action` | an action | Tapping calls it; it's read as one element, as a button. |
 | `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
+| `value` | words or a String binding | What it's at, read after its words: a checked row's "Done", a tally's "3 of 5". |
+| `heading` | true or false | Read as a heading: TalkBack and VoiceOver can jump from heading to heading. |
+| `checked` | a bool field or method, or the row item's (`item.done`) | A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state ("Done", "Not done") instead of the platform's. |
 | `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
 | `enabled` | a bool field or method | Its `action:` can be tapped only while true; dimmed to half otherwise. It needs an `action:`, and nothing inside that takes taps of its own (iOS would stop those, and Android not). |
 | `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside, all round. Default 0; the `card` look's is 16. |
@@ -375,6 +390,9 @@ First, unnamed: the text.
 | `opacity` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Drawn at this opacity (0 to 1). |
 | `action` | an action | Tapping calls it; it's read as one element, as a button. |
 | `label` | words or a String binding | What screen readers and UI tests read for the whole of it, instead of its children's words. |
+| `value` | words or a String binding | What it's at, read after its words: a checked row's "Done", a tally's "3 of 5". |
+| `heading` | true or false | Read as a heading: TalkBack and VoiceOver can jump from heading to heading. |
+| `checked` | a bool field or method, or the row item's (`item.done`) | A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state ("Done", "Not done") instead of the platform's. |
 | `dimmed` | a bool field or method | Dimmed to half while true, but still tappable. |
 | `enabled` | a bool field or method | Its `action:` can be tapped only while true; dimmed to half otherwise. It needs an `action:`, and nothing inside that takes taps of its own (iOS would stop those, and Android not). |
 | `padding` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space inside, all round. Default 0; the `card` look's is 16. |

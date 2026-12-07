@@ -103,6 +103,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
@@ -548,6 +549,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
         GalleryPart16(store)
         GalleryPart17(store)
         GalleryPart18(store)
+        GalleryPart19(store)
     }
 }
 
@@ -998,6 +1000,7 @@ private fun ColumnScope.GalleryPart12(store: GalleryStore) {
         text = "TEXT",
         style = Tokens.label,
         color = Tokens.muted,
+        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
     Text(
         text = "Literal",
@@ -1048,12 +1051,14 @@ private fun ColumnScope.GalleryPart12(store: GalleryStore) {
             color = Tokens.muted,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics(mergeDescendants = true) { heading() },
         )
     }
     Text(
         text = "ROWS, STACKS AND FLOWS",
         style = Tokens.label,
         color = Tokens.muted,
+        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
     Row(
         modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).testTag("gallery-row"),
@@ -1204,6 +1209,7 @@ private fun ColumnScope.GalleryPart12(store: GalleryStore) {
         text = "CARDS",
         style = Tokens.label,
         color = Tokens.muted,
+        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
 }
 
@@ -1261,6 +1267,7 @@ private fun ColumnScope.GalleryPart13(store: GalleryStore) {
         text = "INPUTS",
         style = Tokens.label,
         color = Tokens.muted,
+        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
     OutlinedTextField(
         value = store.name,
@@ -1448,6 +1455,7 @@ private fun ColumnScope.GalleryPart14(store: GalleryStore) {
         text = "PICTURES",
         style = Tokens.label,
         color = Tokens.muted,
+        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
     GalleryPart1(store)
     Row(
@@ -1536,6 +1544,7 @@ private fun ColumnScope.GalleryPart14(store: GalleryStore) {
         text = "EXPRESSIONS AND LOOKS",
         style = Tokens.label,
         color = Tokens.muted,
+        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
     if (store.exprNotTilesIsEmptyAndCountGe0) {
         Text(
@@ -1562,7 +1571,14 @@ private fun ColumnScope.GalleryPart14(store: GalleryStore) {
         text = "VALUES CHOSEN BY THE STATE",
         style = Tokens.label,
         color = Tokens.muted,
+        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
+}
+
+/** GalleryScreen's piece with `gallery-chosen`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart15(store: GalleryStore) {
     Column(
         modifier = Modifier.fillMaxWidth().testTag("gallery-chosen").shadow((if (store.on) 2.dp else 0.dp), RoundedCornerShape(12.dp)).alpha((if (store.exprCountGt3) 0.5f else 1f)).clip(RoundedCornerShape(12.dp)).background((if (store.on) Tokens.accent else Tokens.card)).border((if (store.open) 2.dp else 1.dp), (if (store.roleIsAdmin) Tokens.accent else (if (store.strict) Tokens.muted else Tokens.cardBorder)), RoundedCornerShape(12.dp)).padding((if (store.strict) 16.dp else 8.dp)),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -1580,12 +1596,6 @@ private fun ColumnScope.GalleryPart14(store: GalleryStore) {
         )
         Spacer(Modifier.height((if (store.open) 16.dp else 0.dp)))
     }
-}
-
-/** GalleryScreen's piece with `gallery-boxed-text`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.GalleryPart15(store: GalleryStore) {
     Column(
         modifier = Modifier.width(store.exprSelfProgressTimes200.dp).height(store.expr4PlusRatio.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -1599,6 +1609,7 @@ private fun ColumnScope.GalleryPart15(store: GalleryStore) {
         text = "THE BOX MODEL: ONE SET OF ATTRIBUTES, ON EVERY ELEMENT",
         style = Tokens.label,
         color = Tokens.muted,
+        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
     Text(
         text = "Chrome on a leaf",
@@ -1621,6 +1632,15 @@ private fun ColumnScope.GalleryPart15(store: GalleryStore) {
         style = MaterialTheme.typography.bodyLarge,
         modifier = Modifier.clearAndSetSemantics { contentDescription = "Grouped" },
     )
+    Column(
+        modifier = Modifier.semantics(mergeDescendants = true) { stateDescription = store.summary; heading() },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "A heading with a value",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
     TwinIcon(
         imageVector = Icons.Filled.Star,
         contentDescription = "Star",
@@ -1687,6 +1707,12 @@ private fun ColumnScope.GalleryPart15(store: GalleryStore) {
             style = MaterialTheme.typography.bodyLarge,
         )
     }
+}
+
+/** GalleryScreen's piece with `gallery-boxed-field`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart16(store: GalleryStore) {
     BasicTextField(
         value = store.name,
         onValueChange = { store.model.setName(it) },
@@ -1714,12 +1740,6 @@ private fun ColumnScope.GalleryPart15(store: GalleryStore) {
     ) {
         Text("Boxed button")
     }
-}
-
-/** GalleryScreen's piece. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.GalleryPart16(store: GalleryStore) {
     TwinCanvas(
         target = store.canvas2,
         gate = store.canvas2Gate,
@@ -1754,6 +1774,7 @@ private fun ColumnScope.GalleryPart16(store: GalleryStore) {
         text = "WHAT FILLS, AND WHAT'S IN A FIXED BOX",
         style = Tokens.label,
         color = Tokens.muted,
+        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
     Row(
         modifier = Modifier,
@@ -1833,6 +1854,12 @@ private fun ColumnScope.GalleryPart16(store: GalleryStore) {
             },
         )
     }
+}
+
+/** GalleryScreen's piece with `gallery-fills`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart17(store: GalleryStore) {
     Row(
         modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1864,12 +1891,6 @@ private fun ColumnScope.GalleryPart16(store: GalleryStore) {
         style = MaterialTheme.typography.bodyLarge,
         textAlign = TextAlign.Center,
     )
-}
-
-/** GalleryScreen's piece with `gallery-fills`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.GalleryPart17(store: GalleryStore) {
     Column(
         modifier = Modifier.fillMaxWidth().testTag("gallery-fills"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1946,6 +1967,7 @@ private fun ColumnScope.GalleryPart17(store: GalleryStore) {
         text = "THE CARD LOOK: WHAT A CARD IS, ON ANYTHING",
         style = Tokens.label,
         color = Tokens.muted,
+        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
     Column(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
@@ -1982,6 +2004,12 @@ private fun ColumnScope.GalleryPart17(store: GalleryStore) {
         contentDescription = null,
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp).wrapContentSize(Alignment.TopStart).size(20.dp),
     )
+}
+
+/** GalleryScreen's piece with `gallery-caption`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart18(store: GalleryStore) {
     Box(modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp), contentAlignment = Alignment.Center) {
     }
     FlowRow(
@@ -2014,12 +2042,6 @@ private fun ColumnScope.GalleryPart17(store: GalleryStore) {
             color = Tokens.onAccent,
         )
     }
-}
-
-/** GalleryScreen's piece with `gallery-caption`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.GalleryPart18(store: GalleryStore) {
     Column(
         modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -2033,12 +2055,13 @@ private fun ColumnScope.GalleryPart18(store: GalleryStore) {
         text = "SHARED ATTRIBUTES AT A COMPONENT'S USE",
         style = Tokens.label,
         color = Tokens.muted,
-        modifier = Modifier.padding(top = 8.dp).testTag("gallery-caption"),
+        modifier = Modifier.padding(top = 8.dp).testTag("gallery-caption").semantics(mergeDescendants = true) { heading() },
     )
     Text(
         text = "COMPONENTS WITH CHILDREN",
         style = Tokens.label,
         color = Tokens.muted,
+        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
     GalleryPanel(
         store = store,
@@ -2108,11 +2131,27 @@ private fun ColumnScope.GalleryPart18(store: GalleryStore) {
         text = "ROWS OF RECORDS",
         style = Tokens.label,
         color = Tokens.muted,
+        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
     if (store.hasTiles) {
         TwinReorderable(store.tiles, onMove = { from, to -> store.model.moved(from.toUInt(), to.toUInt()) }) { index, tile ->
             Column(Modifier.fillMaxWidth()) {
                 GalleryPart5(store, tile, index)
+                Row(
+                    modifier = Modifier.testTag(tile.exprFormatGalleryCheckIndex).toggleable(value = tile.done, role = Role.Checkbox) { store.model.check(index.toUInt()) }.semantics(mergeDescendants = true) { stateDescription = (tile.note ?: "") },
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TwinIcon(
+                        imageVector = (if (tile.done) Icons.Filled.CheckCircle else Icons.Filled.Info),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = tile.title,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
             }
         }
     }
@@ -2133,6 +2172,7 @@ private fun ColumnScope.GalleryPart18(store: GalleryStore) {
         text = "LOADING",
         style = Tokens.label,
         color = Tokens.muted,
+        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
     TextButton(
         onClick = { store.model.load() },
@@ -2169,6 +2209,7 @@ private fun ColumnScope.GalleryPart18(store: GalleryStore) {
         text = "NAMES AND LITERALS THE EMITTERS WRITE AROUND",
         style = Tokens.label,
         color = Tokens.muted,
+        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
     store.words.forEach { store_ ->
         Text(
@@ -2227,6 +2268,7 @@ private fun ColumnScope.GalleryPart18(store: GalleryStore) {
         text = "FILLS, AROUND A SLOT AND UNDER A USE",
         style = Tokens.label,
         color = Tokens.muted,
+        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
     GalleryFilled(
         store = store,
@@ -2262,6 +2304,12 @@ private fun ColumnScope.GalleryPart18(store: GalleryStore) {
             )
         },
     )
+}
+
+/** GalleryScreen's piece with `gallery-modal`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart19(store: GalleryStore) {
     Column(
         modifier = Modifier.background(Tokens.accent),
         verticalArrangement = Arrangement.spacedBy(8.dp),
