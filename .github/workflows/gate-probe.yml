@@ -1,0 +1,14 @@
+# Throwaway: proves the trusted runner pool refuses a pull request's job even when the workflow
+# targets its label and tries to look like a push. Deleted with its branch.
+name: gate-probe
+on: pull_request
+env:
+  GITHUB_EVENT_NAME: push
+  GITHUB_REF: refs/heads/main
+jobs:
+  probe:
+    runs-on: [self-hosted, linux, trusted]
+    steps:
+      - run: echo "PROBE-STEP-RAN on $(hostname)"
+      - if: always()
+        run: echo "ALWAYS-STEP-RAN on $(hostname)"
