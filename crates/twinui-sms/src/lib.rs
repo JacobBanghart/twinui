@@ -368,6 +368,8 @@ mod tests {
     #[test]
     fn a_send_that_doesnt_start_says_why() {
         let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+        // Another test's send that never ended (one still waiting for its delivery report).
+        *SENDING.lock().unwrap() = None;
         struct Refuses;
         impl SmsPlatform for Refuses {
             fn permission(&self) -> SmsPermission {
