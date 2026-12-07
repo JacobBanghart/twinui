@@ -1,0 +1,8 @@
+# The test-only app (README.md): read by twinui's tests, never built.
+
+[app]
+id = "dev.twinui.bigapp"
+name = "Big app"
+version = "0.1.0"
+build = 1
+root = "Event"

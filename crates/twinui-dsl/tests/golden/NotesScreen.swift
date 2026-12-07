@@ -12,23 +12,30 @@ final class NotesStore {
     let canvas0: NotesCanvas0
     let canvas0Gate = TwinFrameGate()
     private(set) var draft: String
-    private(set) var notes: [Note]
+    private(set) var notes: [Note] = []
+    private var notesVersion: UInt64 = 0
     private(set) var paused: Bool
+    private(set) var focusMinutes: Double
+    private(set) var alarmsOff: Bool
     private(set) var hasNotes: Bool
     private(set) var summary: String
     private(set) var latest: String?
     private(set) var statusLine: String
+    private(set) var focusWords: String
 
     init(model: NotesModel = NotesModel.shared()) {
         self.model = model
         canvas0 = model.canvas0()
         draft = model.draft()
-        notes = model.notes()
         paused = model.paused()
+        focusMinutes = model.focusMinutes()
+        alarmsOff = model.alarmsOff()
         hasNotes = model.hasNotes()
         summary = model.summary()
         latest = model.latest()
         statusLine = model.statusLine()
+        focusWords = model.focusWords()
+        applyNotes()
         model.observe(observer: NotesObserverRelay { [weak self] names in self?.refresh(names) })
     }
 
@@ -40,11 +47,16 @@ final class NotesStore {
                 let draft = model.draft()
                 if draft != self.draft { self.draft = draft }
             case "notes":
-                let notes = model.notes()
-                if notes != self.notes { self.notes = notes }
+                applyNotes()
             case "paused":
                 let paused = model.paused()
                 if paused != self.paused { self.paused = paused }
+            case "focus_minutes":
+                let focusMinutes = model.focusMinutes()
+                if focusMinutes != self.focusMinutes { self.focusMinutes = focusMinutes }
+            case "alarms_off":
+                let alarmsOff = model.alarmsOff()
+                if alarmsOff != self.alarmsOff { self.alarmsOff = alarmsOff }
             case "has_notes":
                 let hasNotes = model.hasNotes()
                 if hasNotes != self.hasNotes { self.hasNotes = hasNotes }
@@ -57,10 +69,29 @@ final class NotesStore {
             case "status_line":
                 let statusLine = model.statusLine()
                 if statusLine != self.statusLine { self.statusLine = statusLine }
+            case "focus_words":
+                let focusWords = model.focusWords()
+                if focusWords != self.focusWords { self.focusWords = focusWords }
             default:
                 break
             }
         }
+    }
+
+    /// Brings `notes` up to Rust's: only the rows that changed cross over.
+    private func applyNotes() {
+        let patch = model.notesPatch(have: notesVersion)
+        if patch.reset {
+            self.notes = patch.items
+        } else {
+            var next = 0
+            for splice in patch.splices {
+                let at = Int(splice.at), insert = Int(splice.insert)
+                self.notes.replaceSubrange(at..<at + Int(splice.remove), with: patch.items[next..<next + insert])
+                next += insert
+            }
+        }
+        notesVersion = patch.version
     }
 }
 
@@ -84,7 +115,6 @@ extension NotesCanvas0: TwinSurfaceTarget {}
 
 struct NotesScreen: View {
     var store: NotesStore = .shared
-    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         List {
@@ -98,7 +128,6 @@ struct NotesScreen: View {
                         .accessibilityLabel("Notes icon")
                     Text("Notes")
                         .font(.title.bold())
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 HStack(spacing: 8) {
                     TextField("New note", text: Binding(get: { store.draft }, set: { store.model.setDraft(value: $0) }))
@@ -111,58 +140,109 @@ struct NotesScreen: View {
                     }
                         .buttonStyle(.borderedProminent)
                         .accessibilityIdentifier("notes-add")
+                        .layoutPriority(1)
                 }
                 TwinCanvas(target: store.canvas0, gate: store.canvas0Gate)
-                    .frame(height: 140)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityElement()
                     .accessibilityLabel("Orbit visualization")
                     .accessibilityValue(store.summary)
                     .accessibilityAddTraits(.updatesFrequently)
+                    .frame(height: 140)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                 Toggle("Pause orbits", isOn: Binding(get: { store.paused }, set: { store.model.setPaused(value: $0) }))
+                    .toggleStyle(TwinToggleStyle())
+                HStack(spacing: 8) {
+                    Text("Focus length")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(store.focusWords)
+                        .layoutPriority(1)
+                }
+                TwinSlider(label: "Focus length", value: Binding(get: { store.focusMinutes }, set: { store.model.setFocusMinutes(value: $0) }), min: 1.0, max: 30.0, step: 1.0, valueText: store.focusWords)
+                    .accessibilityIdentifier("notes-focus-length")
                 HStack(spacing: 0) {
-                    Button("Remind in 10 s") {
+                    Button {
                         store.model.remind()
+                    } label: {
+                        Text("Remind in 10 s")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
-                    Button("Focus 1 min") {
+                    Button {
                         store.model.focus()
+                    } label: {
+                        Text("Focus")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
-                    Button("Stop") {
+                    Button {
                         store.model.stopFocus()
+                    } label: {
+                        Text("Stop")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
-                    Button("Call") {
+                    Button {
                         store.model.call()
+                    } label: {
+                        Text("Call")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                 }
                 HStack(spacing: 8) {
                     Text(store.statusLine)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Tokens.textSecondary)
                         .textCase(.uppercase)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("notes-status")
-                    Button("Clear", role: .destructive) {
+                    Button(role: .destructive) {
                         store.model.clear()
+                    } label: {
+                        Text("Clear")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("notes-clear")
+                        .layoutPriority(1)
+                }
+                if store.alarmsOff {
+                    HStack(spacing: 8) {
+                        Text("Reminders may come late with the phone locked")
+                            .font(.caption)
+                            .foregroundStyle(Tokens.textSecondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityIdentifier("notes-alarms-off")
+                        Button {
+                            store.model.allowAlarms()
+                        } label: {
+                            Text("Allow")
+                                .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                                .frame(minWidth: 58, minHeight: 40)
+                        }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("notes-allow-alarms")
+                            .layoutPriority(1)
+                    }
                 }
                 if store.hasNotes {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 8) {
                             Text("Newest note")
-                                .font(Tokens.label)
-                                .foregroundStyle(Tokens.accent)
-                                .tracking(Tokens.labelTracking)
+                                .foregroundStyle(Tokens.primary)
+                                .twinFont(Tokens.overline)
                                 .textCase(.uppercase)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Image(systemName: "chevron.right")
-                                .font(.system(size: 16))
-                                .foregroundStyle(Tokens.accent)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 16, height: 16)
+                                .foregroundStyle(Tokens.primary)
                                 .accessibilityHidden(true)
                         }
                         Text(store.latest ?? "")
@@ -171,39 +251,47 @@ struct NotesScreen: View {
                     }
                         .padding(16)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.card))
-                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.cardBorder, lineWidth: 1))
+                        .background(RoundedRectangle(cornerRadius: 16).fill(Tokens.surface))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Tokens.border, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
                         .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
-                        .contentShape(RoundedRectangle(cornerRadius: 16))
-                        .onTapGesture { store.model.openLatest() }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
+                        .twinTappable(in: RoundedRectangle(cornerRadius: 16)) { store.model.openLatest() }
                         .accessibilityIdentifier("notes-latest")
                 }
             }
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 8, trailing: 16))
+                .listRowBackground(Color.clear)
             ForEach(Array(store.notes.enumerated()), id: \.offset) { index, note in
                 HStack(spacing: 8) {
                     Text(note.text)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(note.added)
                         .font(.caption)
-                        .foregroundStyle(Tokens.muted)
-                    Button("✕") {
+                        .foregroundStyle(Tokens.textSecondary)
+                        .layoutPriority(1)
+                    Button {
                         store.model.remove(index: UInt32(index))
+                    } label: {
+                        Text("✕")
+                            .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                            .frame(minWidth: 58, minHeight: 40)
                     }
                         .buttonStyle(.borderless)
                         .accessibilityLabel("Delete note")
+                        .layoutPriority(1)
                 }
+                    .twinTappable(in: Rectangle()) { store.model.open(index: UInt32(index)) }
+                    .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                    .contentShape(Rectangle())
-                    .onTapGesture { store.model.open(index: UInt32(index)) }
-                    .accessibilityAddTraits(.isButton)
+                    .listRowBackground(Color.clear)
             }
         }
             .listStyle(.plain)
-            .onAppear { store.model.appeared() }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { store.model.appeared() } }
+            .scrollContentBackground(.hidden)
+            .twinLifecycle(
+                route: "Notes",
+                onResume: { store.model.checkAlarms() }
+            )
     }
 }

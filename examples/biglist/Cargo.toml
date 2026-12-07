@@ -1,0 +1,20 @@
+[package]
+name = "biglist"
+description = "A benchmark: a List of 100 to 10,000 records, replaced, toggled, appended and ticked"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "biglist"
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[dependencies]
+twinui.workspace = true
+uniffi.workspace = true
+log = "0.4"
+
+[target.'cfg(target_os = "android")'.dependencies]
+# Only for src/ffi.rs's hand-written JNI floors (what a JNI-based binding could reach).
+jni-sys = "0.4"

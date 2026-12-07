@@ -8,8 +8,11 @@ import androidx.compose.foundation.AndroidEmbeddedExternalSurface
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlinx.coroutines.channels.Channel
 
@@ -69,9 +72,25 @@ class TwinFrameGate {
     }
 }
 
+/**
+ * Whether any of the canvas is in the window. A TextureView that isn't drawn (scrolled out of
+ * sight) takes none of the frames sent to it, and once its few buffers are full the next frame
+ * blocks the UI thread for a second each time (dequeueBuffer's timeout), so the app never idles.
+ */
+private class TwinShown(private val gate: TwinFrameGate) {
+    var visible = false
+        private set
+
+    fun update(visible: Boolean) {
+        if (visible && !this.visible) gate.open()
+        this.visible = visible
+    }
+}
+
 @Composable
 private fun TwinSurface(target: TwinSurfaceTarget, gate: TwinFrameGate, modifier: Modifier) {
-    AndroidEmbeddedExternalSurface(modifier = modifier) {
+    val shown = remember(gate) { TwinShown(gate) }
+    AndroidEmbeddedExternalSurface(modifier = modifier.onGloballyPositioned { shown.update(!it.boundsInWindow().isEmpty) }) {
         onSurface { surface, width, height ->
             val window = TwinNative.windowFromSurface(surface)
             if (window == 0L || !target.attachAndroid(window.toULong(), width.toUInt(), height.toUInt())) {
@@ -82,10 +101,10 @@ private fun TwinSurface(target: TwinSurfaceTarget, gate: TwinFrameGate, modifier
                 gate.open()
             }
             surface.onDestroyed { target.detach() }
-            // A frame per display refresh while Rust asks for more; otherwise no frames (and no
-            // CPU) until the gate opens.
+            // A frame per display refresh while Rust asks for more and the canvas is in sight;
+            // otherwise no frames (and no CPU) until the gate opens (coming into sight opens it).
             while (true) {
-                val more = withFrameNanos { nanos -> target.render(nanos / 1e9) }
+                val more = shown.visible && withFrameNanos { nanos -> target.render(nanos / 1e9) }
                 if (!more) gate.await()
             }
         }

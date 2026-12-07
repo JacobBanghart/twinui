@@ -1,7 +1,0 @@
-# Test IDs whose bounds differ from the hand-written app for a known, accepted reason
-# (docs/comparisons/nijii-home/report.md). scripts/ui-diff-report leaves them out of the worst
-# Δ and marks them in the per-state tables. One per line: a glob, a tab, the reason.
-*-back	touch target: twinui keeps Android's 48 dp minimum (nijii turns it off)
-contacts-item-*-call	touch target: 48 dp around the 44 dp circle
-contacts-item-*-edit	touch target: 48 dp around the 44 dp circle
-contacts-item-*-name	twinui's ID is the text's own width; nijii's fills the row

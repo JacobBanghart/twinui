@@ -21,21 +21,54 @@ enum TwinNotifications {
         private let center = UNUserNotificationCenter.current()
         /// The center's last answer: enabled() is synchronous and the center isn't.
         private var authorized = false
+        /// What's been scheduled since the last cancelAll: its removal, which runs once the center
+        /// has listed what's pending, leaves these alone.
+        private var scheduled = Set<String>()
+        /// Alerts not yet given to the center. One added before the user has answered the
+        /// permission prompt is dropped ("notifications are not allowed"), where Android posts it
+        /// once allowed, so each waits here until there's an answer.
+        private var waiting: [UInt32: Alert] = [:]
+        private let lock = NSLock()
 
         func refresh() {
             center.getNotificationSettings { settings in
                 let allowed = [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus)
                 DispatchQueue.main.async { self.authorized = allowed }
+                self.settle(settings.authorizationStatus)
             }
+        }
+
+        /// Gives the waiting alerts to the center once the user has allowed alerts; drops them if
+        /// not (as the center would); keeps them while there's no answer.
+        private func settle(_ status: UNAuthorizationStatus) {
+            guard status != .notDetermined else { return }
+            lock.lock()
+            let alerts = waiting.values
+            waiting.removeAll()
+            lock.unlock()
+            if status != .denied { alerts.forEach(add) }
         }
 
         func enabled() -> Bool {
             authorized
         }
 
+        /// iOS has no exact-alarm setting.
+        func exactAlarms() -> Bool? {
+            nil
+        }
+
+        func openExactAlarmSettings() -> Bool {
+            false
+        }
+
         func requestPermission() {
             center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
-                DispatchQueue.main.async { self.authorized = granted }
+                self.refresh()
+                DispatchQueue.main.async {
+                    self.authorized = granted
+                    notificationsPermissionAnswered(granted: granted)
+                }
             }
         }
 
@@ -43,6 +76,15 @@ enum TwinNotifications {
         func createChannel(channel _: Channel) {}
 
         func schedule(alert: Alert) {
+            lock.lock()
+            scheduled.insert(Self.identifier(alert.id))
+            waiting[alert.id] = alert
+            lock.unlock()
+            center.getNotificationSettings { self.settle($0.authorizationStatus) }
+        }
+
+        /// The request, its delay counted from now: an alert that waited for the answer may be due.
+        private func add(_ alert: Alert) {
             let content = UNMutableNotificationContent()
             content.title = alert.title
             content.body = alert.body
@@ -56,13 +98,23 @@ enum TwinNotifications {
         }
 
         func cancel(id: UInt32) {
+            lock.lock()
+            waiting[id] = nil
+            lock.unlock()
             center.removePendingNotificationRequests(withIdentifiers: [Self.identifier(id)])
             center.removeDeliveredNotifications(withIdentifiers: [Self.identifier(id)])
         }
 
         func cancelAll() {
+            lock.lock()
+            scheduled.removeAll()
+            waiting.removeAll()
+            lock.unlock()
             center.getPendingNotificationRequests { requests in
-                let ours = requests.map(\.identifier).filter { $0.hasPrefix(Self.prefix) }
+                self.lock.lock()
+                let since = self.scheduled
+                self.lock.unlock()
+                let ours = requests.map(\.identifier).filter { $0.hasPrefix(Self.prefix) && !since.contains($0) }
                 self.center.removePendingNotificationRequests(withIdentifiers: ours)
             }
             center.getDeliveredNotifications { delivered in
@@ -77,15 +129,25 @@ enum TwinNotifications {
 
         func hideOngoing() {}
 
+        // The completion handlers, not the `async` forms: this class isn't on the main actor, so
+        // an `async` one returns on another thread, and UIKit finishes a tapped notification's
+        // response there: "Call must be made on main thread", and the app is gone. The center
+        // calls these on the main thread.
+
         /// Shown while the app is open too, as on Android.
-        func userNotificationCenter(_: UNUserNotificationCenter, willPresent _: UNNotification) async -> UNNotificationPresentationOptions {
-            [.banner, .list, .sound]
+        func userNotificationCenter(_: UNUserNotificationCenter, willPresent _: UNNotification,
+                                    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+            completionHandler([.banner, .list, .sound])
         }
 
-        func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                    withCompletionHandler completionHandler: @escaping () -> Void) {
             if let id = response.notification.request.content.userInfo[Self.idKey] as? NSNumber {
-                notificationOpened(id: id.uint32Value)
+                // After the app's start, which registers what a tap opens.
+                let id = id.uint32Value
+                MainActor.assumeIsolated { TwinStart.afterStart { notificationOpened(id: id) } }
             }
+            completionHandler()
         }
 
         private static let prefix = "twinui.alert."

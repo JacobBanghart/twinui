@@ -1,0 +1,117 @@
+# twinui's CI: the checks that keep three languages honest when a change is written in one. Each
+# job runs stages of scripts/verify, so CI, a release (scripts/release) and a person at the
+# terminal run the same thing.
+#
+#   rust      scripts/verify rust editor swift: cargo test --workspace (the checker, emitters,
+#             goldens of every example's generated Kotlin/Swift, the gallery's coverage of every
+#             element x attribute x keyword, the examples' model tests), scripts/editor-check
+#             (rust-analyzer started on the gallery, held to its hover, go to definition and
+#             completion inside `view { }`, with a deadline of its own), then
+#             scripts/swift-check-linux (parses all Swift, typechecks the bindings and screen stores
+#             in Swift 5 and 6 modes, in docker's swift image). Then scripts/semver-check, advisory:
+#             the runtime and capabilities' Rust API against the last release tag.
+#   android   scripts/verify android: every example in the workspace (gallery, notes, biglist,
+#             feed, navigation, capabilities) generated and built with Gradle for x86_64. Compiles
+#             each construct the Kotlin emitter writes (the gallery has them all), the runtime's and
+#             capabilities' Kotlin, and UniFFI's bindings. Runs only after rust passes.
+#   ios       DISABLED: see the job.
+#
+# Apps on twinui are built in their own repositories' CI, on a twinui commit each pins.
+#
+# Where it runs: rust and android on a self-hosted Linux runner (the `devbox` label), so they use no
+# Actions minutes. It's persistent, not a fresh VM: mise's toolchains, cargo's registry and Gradle's
+# caches stay in its home between runs, and the checkout keeps target/ (clean: false), so no job
+# uses GitHub's caches: runners may share that home, and a restore or save there (mise-action's,
+# rust-cache's) would rewrite tools and crate sources under another job's build. A workspace's
+# leftovers can trip the next run. The runner's user is in the docker group (swift-check-linux),
+# which is root on the machine in all but name: a job there is trusted code, so only this
+# repository's own branches should run on it.
+#
+# Docs-only pushes don't run it; a newer push to a PR cancels the older run; android doesn't start
+# when rust fails.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  pull_request:
+    paths-ignore: ["**.md", "docs/**"]
+  # Monthly, for drift in what the cache and lock files don't pin (runner images, docker's swift).
+  schedule:
+    - cron: "17 6 1 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  rust:
+    runs-on: [self-hosted, linux, devbox]
+    timeout-minutes: 40
+    steps:
+      # Tags, for scripts/semver-check's baseline.
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, clean: false }
+      - uses: jdx/mise-action@v2
+        with: { cache: false }
+        env: { MISE_DISABLE_TOOLS: "android-sdk,java,cargo:cargo-ndk" }
+      - run: scripts/verify rust editor swift
+      - uses: taiki-e/install-action@v2
+        with: { tool: cargo-semver-checks }
+      # Advisory: a breaking change is allowed between releases; scripts/release enforces it.
+      - run: scripts/semver-check
+        continue-on-error: true
+
+  android:
+    needs: rust
+    runs-on: [self-hosted, linux, devbox]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { clean: false }
+      - uses: jdx/mise-action@v2
+        with: { cache: false }
+      - name: Android SDK packages (licenses, the NDK cargo-ndk uses, the compile SDK)
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager --install "ndk;29.0.14206865" "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
+          # mise's SDK, where sdkmanager just installed: only a hosted image sets ANDROID_HOME.
+          sdk="$(mise where android-sdk)"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$sdk/ndk/29.0.14206865" >> "$GITHUB_ENV"
+      - run: cargo run -q --locked -p twinui-cli -- doctor --app examples/gallery
+      - run: scripts/verify android
+
+  # Disabled: the iOS runner is to be a self-hosted Mac (decision M2), which there isn't yet, and
+  # the decision is Android first, then iOS. Hosted macOS minutes cost 10x Linux's. To turn it on:
+  # a self-hosted runner label for the Mac in runs-on, and this condition:
+  #   github.event_name != 'pull_request' ||
+  #   contains(github.event.pull_request.labels.*.name, 'ios')
+  ios:
+    if: false
+    needs: rust
+    runs-on: macos-15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [gallery, notes, biglist, feed]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+        env: { MISE_DISABLE_TOOLS: "android-sdk,java,cargo:cargo-ndk" }
+      - run: brew install xcodegen
+      - uses: Swatinem/rust-cache@v2
+        with: { key: "ios-${{ matrix.app }}" }
+      - run: xcodebuild -version
+      - run: cargo run -q -p twinui-cli -- doctor --app examples/${{ matrix.app }}
+      # Generates, builds the static libraries for device and simulator, runs xcodegen, and
+      # builds for the simulator (twinui build ios); no signing needed.
+      - run: cargo run -q -p twinui-cli -- build ios --app examples/${{ matrix.app }}

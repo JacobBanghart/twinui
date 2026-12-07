@@ -1,0 +1,42 @@
+package dev.twinui.haptics
+
+import android.app.Application
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.view.HapticFeedbackConstants
+import dev.twinui.runtime.TwinRuntime
+import uniffi.twinui_haptics.Haptic
+import uniffi.twinui_haptics.HapticsPlatform
+import uniffi.twinui_haptics.installHapticsPlatform
+
+/** twinui-haptics on Android: the vibrator for the warning and the alarm, the view's reject haptic for an error. */
+object TwinHaptics {
+    fun install(application: Application) {
+        installHapticsPlatform(Adapter(application))
+    }
+
+    private class Adapter(private val application: Application) : HapticsPlatform {
+        private val main = Handler(Looper.getMainLooper())
+
+        override fun play(haptic: Haptic) {
+            val vibrator = application.getSystemService(Vibrator::class.java)
+            when (haptic) {
+                Haptic.WARNING -> vibrator?.vibrate(
+                    if (Build.VERSION.SDK_INT >= 29) VibrationEffect.createPredefined(VibrationEffect.EFFECT_DOUBLE_CLICK)
+                    else VibrationEffect.createWaveform(longArrayOf(0, 30, 80, 30), -1),
+                )
+                Haptic.ALARM -> vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 200, 500), -1))
+                // A view's haptic, on the screen in front (none without one).
+                Haptic.ERROR -> main.post {
+                    val view = TwinRuntime.activity?.window?.decorView ?: return@post
+                    view.performHapticFeedback(
+                        if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS,
+                    )
+                }
+            }
+        }
+    }
+}

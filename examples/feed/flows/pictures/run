@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Image(url:) on a device, against a server of the flows' own (server.py). Starts the server
+# with a test CA made here (target/pictures-flows), has the device trust that CA for the run,
+# runs the flows, and holds the server's log to what a picture should cost:
+#
+#   1. pictures.yaml: a placeholder while a picture loads, the picture once it has, the failure
+#      when it isn't there or its address is http: (each cropped as it's reached, held to its
+#      colors by crops.py).
+#   2. pictures-list.yaml: 200 rows scrolled to the end, back to the top and down again. Every
+#      picture is served once: none is fetched again as its row comes back (memory, then disk),
+#      and the first row's is on screen as soon as it is.
+#   3. pictures-cancel.yaml: the same list, every picture answered after 4 s, flung through.
+#      Rows that leave before then cancel: the server sees the connection close (`aborted`).
+#
+#   examples/feed/flows/pictures/run android [serial]   (the app installed; a rooted emulator:
+#                                                      the CA goes into its system store, in
+#                                                      memory only, until it reboots)
+#   examples/feed/flows/pictures/run ios <udid>         (the app installed on that simulator)
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+flows="$(dirname "$here")"
+root="$(cd "$flows/../../.." && pwd)"
+platform="${1:?android or ios}"
+work="$root/target/pictures-flows"
+mkdir -p "$work"
+MAESTRO="${MAESTRO:-maestro}"
+PORT="${PORT:-8443}"
+
+# -- the CA and the server's certificate (10.0.2.2 is the emulator's way to the host) ----------
+if [ ! -f "$work/leaf.pem" ]; then
+  openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/ca.key" -out "$work/ca.pem" -days 365 \
+    -subj "/CN=twinui flows test CA" -extensions v3_ca -config <(printf '[req]\ndistinguished_name=dn\n[dn]\n[v3_ca]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\nsubjectKeyIdentifier=hash\n') 2>/dev/null
+  openssl req -newkey rsa:2048 -nodes -keyout "$work/leaf.key" -out "$work/leaf.csr" -subj "/CN=twinui flows server" 2>/dev/null
+  openssl x509 -req -in "$work/leaf.csr" -CA "$work/ca.pem" -CAkey "$work/ca.key" -CAcreateserial -out "$work/leaf.pem" -days 365 \
+    -extfile <(printf 'subjectAltName=IP:10.0.2.2,IP:127.0.0.1,DNS:localhost\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\n') 2>/dev/null
+fi
+
+# -- the device trusts the CA -----------------------------------------------------------------
+case "$platform" in
+  android)
+    serial="${2:-${ANDROID_SERIAL:-emulator-5580}}"
+    export ANDROID_SERIAL="$serial"
+    server="https://10.0.2.2:$PORT"
+    hash=$(openssl x509 -subject_hash_old -noout -in "$work/ca.pem")
+    adb -s "$serial" root >/dev/null; adb -s "$serial" wait-for-device
+    adb -s "$serial" push "$work/ca.pem" "/data/local/tmp/$hash.0" >/dev/null
+    # The system store is conscrypt's APEX from Android 14: a copy with the CA, in memory, over
+    # it in zygote's mount namespace (apps fork from it). Gone when the emulator stops.
+    adb -s "$serial" shell "
+      if ! grep -q twinui /proc/mounts && [ ! -f /system/etc/security/cacerts/$hash.0 ]; then
+        mkdir -p /data/local/tmp/cacerts && cp /apex/com.android.conscrypt/cacerts/* /data/local/tmp/cacerts/
+        cp /data/local/tmp/$hash.0 /data/local/tmp/cacerts/
+        mount -t tmpfs twinui /system/etc/security/cacerts
+        cp /data/local/tmp/cacerts/* /system/etc/security/cacerts/
+        chown root:root /system/etc/security/cacerts/*; chmod 644 /system/etc/security/cacerts/*
+        chcon u:object_r:system_file:s0 /system/etc/security/cacerts /system/etc/security/cacerts/*
+        for pid in \$(pidof zygote zygote64); do
+          nsenter --mount=/proc/\$pid/ns/mnt -- mount --bind /system/etc/security/cacerts /apex/com.android.conscrypt/cacerts
+        done
+      fi"
+    adb -s "$serial" shell am force-stop dev.twinui.feed
+    device=(--device "$serial")
+    ;;
+  ios)
+    udid="${2:?the udid of the simulator}"
+    server="https://127.0.0.1:$PORT"
+    xcrun simctl keychain "$udid" add-root-cert "$work/ca.pem"
+    device=(--device "$udid")
+    ;;
+  *) echo "run: android or ios" >&2; exit 2 ;;
+esac
+
+# -- the server -------------------------------------------------------------------------------
+log="$work/requests.log"
+: >"$log"
+python3 -I "$here/server.py" --port "$PORT" --cert "$work/leaf.pem" --key "$work/leaf.key" --log "$log" >"$work/server.out" 2>&1 &
+server_pid=$!
+trap 'kill $server_pid 2>/dev/null || true' EXIT
+for _ in $(seq 50); do curl -sk --max-time 1 "https://127.0.0.1:$PORT/missing.png" >/dev/null && break; sleep 0.2; done
+: >"$log"
+
+run_flow() { # flow [env…]
+  local flow="$1"; shift
+  echo "-- $flow"
+  rm -rf "$work/maestro"
+  (cd "$flows" && "$MAESTRO" "${device[@]}" test --test-output-dir "$work/maestro" "$flow" -e SERVER="$server" "$@")
+}
+
+# -- 1. placeholder, picture, failure ---------------------------------------------------------
+run_flow pictures.yaml
+python3 -I "$here/count.py" states "$log"
+python3 -I "$here/crops.py" "$work/maestro" placeholder ready failure insecure slow
+
+# -- 2. 200 rows, no picture fetched twice ----------------------------------------------------
+: >"$log"
+run_flow pictures-list.yaml
+python3 -I "$here/count.py" list "$log"
+python3 -I "$here/crops.py" "$work/maestro" back
+
+# -- 3. rows that leave cancel their loads ----------------------------------------------------
+: >"$log"
+run_flow pictures-cancel.yaml
+python3 -I "$here/count.py" cancel "$log"
+echo "pictures: ok ($platform)"

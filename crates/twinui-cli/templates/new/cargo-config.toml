@@ -1,0 +1,4 @@
+# twinui's repository is private: cargo fetches it with the git CLI, so git's own credentials (a
+# credential helper, `gh auth setup-git`, an SSH key) reach it. Harmless once it's public.
+[net]
+git-fetch-with-cli = true

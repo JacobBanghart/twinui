@@ -15,6 +15,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import dev.twinui.runtime.TwinStart
 import org.json.JSONObject
 import uniffi.twinui_notifications.Ongoing
 
@@ -61,13 +62,22 @@ class OngoingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        handler.removeCallbacksAndMessages(null)
         val ongoing = intent?.getStringExtra(EXTRA_ONGOING)?.let(StoredOngoing::parse)
-        if (intent?.action == ACTION_STOP || ongoing == null) {
-            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-            stopSelf()
-            return START_NOT_STICKY
-        }
+        val stop = intent?.action == ACTION_STOP || ongoing == null
+        // After the app's start (twinui.toml `start-in-background`), which makes its channels:
+        // a process this started (the notification coming back) runs it first.
+        TwinStart.afterStart { if (stop) stop() else show(ongoing!!) }
+        return if (stop) START_NOT_STICKY else START_REDELIVER_INTENT
+    }
+
+    private fun stop() {
+        handler.removeCallbacksAndMessages(null)
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun show(ongoing: StoredOngoing) {
+        handler.removeCallbacksAndMessages(null)
         ensureChannel(this, ongoing.channel, NotificationManager.IMPORTANCE_LOW)
         val leftMs = ongoing.endsAtMs?.let { it - System.currentTimeMillis() }
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
@@ -77,14 +87,13 @@ class OngoingService : Service() {
             // Refused (started from the background, say): the alerts still stand.
             Log.w(TAG, "The ongoing notification was refused", e)
             stopSelf()
-            return START_NOT_STICKY
+            return
         }
         if (leftMs != null && leftMs > 0) {
             handler.postDelayed({
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(ongoing, 0))
             }, leftMs)
         }
-        return START_REDELIVER_INTENT
     }
 
     override fun onDestroy() {
@@ -97,6 +106,7 @@ class OngoingService : Service() {
         val ended = leftMs != null && leftMs <= 0
         val launch = packageManager.getLaunchIntentForPackage(packageName)
             ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            ?.putExtra(Alerts.EXTRA_OPENED, 0)
         val content = launch?.let { PendingIntent.getActivity(this, NOTIFICATION_ID, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) }
         val body = if (ended) ongoing.endedBody else ongoing.body
         return NotificationCompat.Builder(this, ongoing.channel)

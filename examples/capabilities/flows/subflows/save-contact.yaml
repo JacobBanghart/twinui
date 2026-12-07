@@ -1,0 +1,10 @@
+# Saves the contact the Contacts app's insert screen was opened with (../seed).
+appId: com.google.android.contacts
+---
+# Some Contacts apps first ask to add a backup account.
+- runFlow:
+    when:
+      visible: 'CANCEL|Cancel'
+    commands:
+      - tapOn: 'CANCEL|Cancel'
+- tapOn: 'SAVE|Save'

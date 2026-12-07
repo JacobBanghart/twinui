@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+"""D2: rust-analyzer sees inside `view { }`, proved by asking it.
+
+usage: scripts/editor-check [PROBES.json]        (scripts/verify editor runs it)
+
+Starts rust-analyzer on the workspace, waits for it to index and expand the macros, and asks it
+over LSP for hover, go to definition and completion inside a screen's view, at the spots in
+scripts/editor-probes.json (the gallery's, because it's in the workspace CI builds and uses every
+element). Each spot says what the answer must contain; `tests/editor.rs` checks the tokens the
+macro emits, this checks that rust-analyzer does something with them. A change in rust-analyzer's
+expansion, or in what `rust::view_refs` writes, fails here.
+
+Fails on any wrong answer, on a diagnostic in the clean file, and on a server that dies or never
+gets there: everything has a deadline (TWINUI_EDITOR_TIMEOUT, seconds, default 600), and the server
+and its proc-macro process are killed at the end whatever happened. RA picks another server (for
+this script's own failure test).
+"""
+import json, os, queue, signal, subprocess, sys, tempfile, threading, time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RA = os.environ.get("RA", "rust-analyzer")
+DEADLINE = time.time() + float(os.environ.get("TWINUI_EDITOR_TIMEOUT", "600"))
+# How long a wrong answer may stay wrong after the server says it's idle, across all the spots
+# (macros land a moment after the first idle). Once it's spent, each spot gets one try.
+GRACE = 90
+
+
+def log(*words):
+    print("editor-check:", *words, flush=True)
+
+
+class Lsp:
+    """One rust-analyzer, spoken to over stdio; `Failed` when it dies or the deadline passes."""
+
+    def __init__(self):
+        self.errors = tempfile.TemporaryFile()
+        self.proc = subprocess.Popen([RA], cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.errors,
+                                     start_new_session=True)
+        self.messages = queue.Queue()
+        self.ids = 0
+        self.answers = {}
+        self.status = {}
+        self.diagnostics = {}
+        threading.Thread(target=self.read, daemon=True).start()
+
+    def read(self):
+        stream = self.proc.stdout
+        while True:
+            header = b""
+            while not header.endswith(b"\r\n\r\n"):
+                byte = stream.read(1)
+                if not byte:
+                    self.messages.put(None)
+                    return
+                header += byte
+            length = next(l for l in header.decode().split("\r\n") if l.lower().startswith("content-length"))
+            self.messages.put(json.loads(stream.read(int(length.split(":")[1]))))
+
+    def send(self, message):
+        body = json.dumps({"jsonrpc": "2.0", **message}).encode()
+        try:
+            self.proc.stdin.write(b"Content-Length: %d\r\n\r\n" % len(body) + body)
+            self.proc.stdin.flush()
+        except BrokenPipeError:
+            raise Failed(self.died())
+
+    def died(self):
+        self.errors.seek(0)
+        return "rust-analyzer exited (%s):\n%s" % (self.proc.poll(), self.errors.read().decode(errors="replace")[-2000:])
+
+    def pump(self, wait=1.0):
+        if time.time() > DEADLINE:
+            raise Failed("the deadline passed; rust-analyzer's status: %s" % self.status)
+        try:
+            m = self.messages.get(timeout=wait)
+        except queue.Empty:
+            return
+        if m is None:
+            raise Failed(self.died())
+        if "id" in m and "method" in m:  # the server asks
+            self.send({"id": m["id"], "result": [SETTINGS] * len(m["params"]["items"]) if m["method"] == "workspace/configuration" else None})
+        elif "id" in m:
+            self.answers[m["id"]] = m
+        elif m.get("method") == "experimental/serverStatus":
+            self.status = m["params"]
+        elif m.get("method") == "textDocument/publishDiagnostics":
+            self.diagnostics[m["params"]["uri"]] = m["params"]["diagnostics"]
+
+    def request(self, method, params):
+        self.ids += 1
+        asked = self.ids
+        self.send({"id": asked, "method": method, "params": params})
+        while asked not in self.answers:
+            self.pump()
+        return self.answers.pop(asked)
+
+    def notify(self, method, params):
+        self.send({"method": method, "params": params})
+
+    def settle(self):
+        """Until the server has been idle for 2 s: it says so, or it says what's wrong. It only
+        reports a change, so an edit it takes in stride leaves the last status standing."""
+        idle = None
+        while True:
+            self.pump(0.2)
+            if self.status.get("health") == "error":
+                raise Failed("rust-analyzer's status: %s" % self.status)
+            if not self.status.get("quiescent"):
+                idle = None
+            elif idle is None:
+                idle = time.time()
+            elif time.time() - idle > 2:
+                return
+
+    def stop(self):
+        try:
+            os.killpg(self.proc.pid, signal.SIGKILL)  # with its proc-macro server
+        except ProcessLookupError:
+            pass
+        self.proc.wait()
+
+
+class Failed(Exception):
+    pass
+
+
+# Macros on (it's the point), no `cargo check` on save (it's rustc's errors, not the editor's), its
+# own target directory beside the build's.
+SETTINGS = {"procMacro": {"enable": True}, "cargo": {"targetDir": True, "buildScripts": {"enable": True}},
+            "checkOnSave": False, "cachePriming": {"enable": False}}
+
+
+def position(lines, needle, word, offset, nth=0):
+    """Where `word` (+`offset` characters) is, in the `nth` line holding `needle`."""
+    hits = [i for i, line in enumerate(lines) if needle in line]
+    if len(hits) <= nth:
+        raise Failed("no line holds %r: scripts/editor-probes.json is out of date" % needle)
+    at = lines[hits[nth]].index(needle)
+    return {"line": hits[nth], "character": lines[hits[nth]].index(word, at) + offset}
+
+
+def hover(lsp, doc, at):
+    r = lsp.request("textDocument/hover", {"textDocument": doc, "position": at}).get("result") or {}
+    contents = r.get("contents") or {}
+    return contents.get("value", str(contents)) if isinstance(contents, dict) else str(contents)
+
+
+def definition(lsp, doc, at):
+    r = lsp.request("textDocument/definition", {"textDocument": doc, "position": at}).get("result") or []
+    found = []
+    for target in r if isinstance(r, list) else [r]:
+        uri = target.get("targetUri") or target.get("uri")
+        span = target.get("targetSelectionRange") or target.get("range")
+        found.append((os.path.relpath(uri.removeprefix("file://"), ROOT), span["start"]["line"]))
+    return found
+
+
+def completion(lsp, doc, at):
+    r = lsp.request("textDocument/completion", {"textDocument": doc, "position": at}).get("result") or {}
+    return [item["label"] for item in (r.get("items", []) if isinstance(r, dict) else r)]
+
+
+def line_of(path, text):
+    """The 0-based line of `text` in `path`, so a probe can name the code and not a number."""
+    with open(os.path.join(ROOT, path)) as f:
+        for i, line in enumerate(f):
+            if text in line:
+                return i
+    raise Failed("no line of %s holds %r: scripts/editor-probes.json is out of date" % (path, text))
+
+
+def verdicts(lsp, doc, at, probe, default_file):
+    """Each thing asked at a spot, as (what, wrong or None)."""
+    out = []
+    if "hover" in probe:
+        got = hover(lsp, doc, at)
+        out.append(("hover", None if probe["hover"] in got else "wanted %r in %r" % (probe["hover"], got[:300])))
+    if "definition" in probe:
+        want = probe["definition"]
+        path = want.get("file", default_file)
+        got = definition(lsp, doc, at)
+        line = line_of(path, want["line"])
+        out.append(("definition", None if (path, line) in got else "wanted %s:%d, got %s" % (path, line + 1, got)))
+    if "completion" in probe:
+        got = completion(lsp, doc, at)
+        missing = [w for w in probe["completion"] if not any(label.split("(")[0].strip() == w for label in got)]
+        out.append(("completion", None if not missing else "wanted %s in %s" % (missing, got[:40])))
+    return out
+
+
+def ask(lsp, doc, at, probe, default_file, grace):
+    """A spot's answers, asked again while the grace lasts: macros land after the first idle."""
+    while True:
+        answers = verdicts(lsp, doc, at, probe, default_file)
+        if all(wrong is None for _, wrong in answers) or time.time() > grace[0]:
+            return answers
+        lsp.pump(1)
+
+
+def main():
+    probes = json.load(open(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "scripts/editor-probes.json")))
+    path = probes["file"]
+    full = os.path.join(ROOT, path)
+    text = open(full).read()
+    uri = "file://" + full
+    doc = {"uri": uri}
+
+    lsp = Lsp()
+    started = time.time()
+    try:
+        lsp.request("initialize", {"processId": os.getpid(), "rootUri": "file://" + ROOT, "initializationOptions": SETTINGS,
+                                   "capabilities": {"experimental": {"serverStatusNotification": True},
+                                                    "textDocument": {"hover": {"contentFormat": ["markdown"]},
+                                                                     "completion": {"completionItem": {"snippetSupport": False}},
+                                                                     "publishDiagnostics": {}},
+                                                    "workspace": {"configuration": True}}})
+        lsp.notify("initialized", {})
+        lsp.notify("textDocument/didOpen", {"textDocument": {"uri": uri, "languageId": "rust", "version": 1, "text": text}})
+        lsp.settle()
+        log("indexed in %.0f s (%s)" % (time.time() - started, RA))
+
+        grace = [time.time() + GRACE]
+        failures = 0
+
+        def report(name, answers):
+            nonlocal failures
+            for what, wrong in answers:
+                if wrong:
+                    failures += 1
+                print("%s %s: %s%s" % ("FAIL" if wrong else "ok  ", name, what, ": " + wrong if wrong else ""), flush=True)
+
+        lines = text.split("\n")
+        for probe in probes["spots"]:
+            at = position(lines, probe["needle"], probe["word"], probe.get("offset", 1))
+            report(probe["name"], ask(lsp, doc, at, probe, path, grace))
+
+        # What's left of a pass over the clean file: rust-analyzer's own diagnostics, no false ones.
+        wrong = [d for d in lsp.diagnostics.get(uri, []) if d.get("severity") == 1]
+        report("the clean file", [("diagnostics", "; ".join("%d: %s" % (d["range"]["start"]["line"] + 1, d["message"][:120]) for d in wrong) or None)])
+
+        # Typing: the file edited in memory, half a name at the cursor (`|`), as completion is
+        # used. Completion in the middle of a whole, valid name isn't promised (the spike's limit).
+        for version, probe in enumerate(probes["typing"], start=2):
+            typed = probe["typed"].replace("|", "")
+            if probe["was"] not in text:
+                raise Failed("no line holds %r: scripts/editor-probes.json is out of date" % probe["was"])
+            changed = text.replace(probe["was"], typed, 1)
+            lsp.notify("textDocument/didChange", {"textDocument": {"uri": uri, "version": version}, "contentChanges": [{"text": changed}]})
+            lsp.settle()
+            line = next(i for i, l in enumerate(changed.split("\n")) if typed in l)
+            character = changed.split("\n")[line].index(typed) + probe["typed"].index("|")
+            report(probe["name"], ask(lsp, doc, {"line": line, "character": character}, probe, path, grace))
+
+        total = sum(("hover" in p) + ("definition" in p) + ("completion" in p) for p in probes["spots"] + probes["typing"]) + 1
+        log("%d of %d answers right, in %.0f s" % (total - failures, total, time.time() - started))
+        return 1 if failures else 0
+    except Failed as failed:
+        print("FAIL %s" % failed, flush=True)
+        return 1
+    finally:
+        lsp.stop()
+
+
+sys.exit(main())

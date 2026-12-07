@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# twinui's verification, in stages: what CI runs, and what scripts/release runs before it tags.
+#
+#   scripts/verify                 every stage
+#   scripts/verify rust android    just these
+#
+#   rust      cargo test --workspace --locked: the checker, emitters, goldens of every example's
+#             generated code (crates/twinui-dsl/tests/examples.rs), the gallery's coverage of
+#             every element, attribute and keyword (tests/coverage.rs), the examples' model tests
+#   editor    scripts/editor-check: rust-analyzer started on the gallery, asked for hover, go to
+#             definition and completion inside `view { }`, and held to the answers (D2)
+#   swift     scripts/swift-check-linux: every example generated for iOS, its Swift parsed, the
+#             bindings and stores typechecked (Swift 5 and 6 modes)
+#   android   every example generated and built with Gradle (x86_64), and `twinui new`'s app
+#             (from this checkout)
+#   semver    scripts/semver-check: the runtime and capabilities' Rust API against the last tag
+#   ios       every example and `twinui new`'s app built for the iOS simulator with `twinui build
+#             ios` (macOS only, not in the default stages elsewhere)
+#
+# Not here, because it needs an emulator: scripts/ui-diff.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root"
+stages=("$@")
+if [ ${#stages[@]} -eq 0 ]; then
+  stages=(rust editor swift android semver)
+  [ "$(uname)" != Darwin ] || stages+=(ios)
+fi
+cli() { nice -n 10 mise exec -- cargo run -q --locked -p twinui-cli -- "$@"; }
+# `twinui new`'s app, made again from this checkout, with twinui's lock file; its target/ is kept
+# between runs.
+new_app() {
+  local app=target/verify-new/starter
+  mkdir -p target/verify-new
+  [ ! -d "$app/target" ] || mv "$app/target" target/verify-new/kept
+  rm -rf "$app"
+  cli new "$app" --path "$root" >&2 || return 1
+  cp Cargo.lock "$app/" || return 1
+  [ ! -d target/verify-new/kept ] || mv target/verify-new/kept "$app/target"
+  echo "$app"
+}
+for stage in "${stages[@]}"; do
+  echo "== verify: $stage"
+  case "$stage" in
+    rust) nice -n 10 mise exec -- cargo test --workspace --locked ;;
+    editor)
+      # mise.toml asks for these, but mise leaves a toolchain it already has alone, and a
+      # persistent runner has one.
+      mise exec -- rustup component add rust-analyzer rust-src
+      # The real binary, not rustup's proxy; the script has its own deadline, this one is for it.
+      RA="${RA:-$(mise exec -- rustup which rust-analyzer)}" timeout -k 10 720 nice -n 10 mise exec -- scripts/editor-check
+      ;;
+    swift) scripts/swift-check-linux ;;
+    android)
+      for dir in examples/*/; do
+        app=$(basename "$dir")
+        [ -f "$dir/twinui.toml" ] || continue
+        echo "-- $app"
+        cli build android --app "examples/$app" --abis x86_64
+      done
+      echo "-- twinui new"
+      new=$(new_app)
+      cli build android --app "$new" --abis x86_64
+      ;;
+    semver) scripts/semver-check ;;
+    ios)
+      [ "$(uname)" = Darwin ] || { echo "verify: the ios stage needs a Mac" >&2; exit 2; }
+      # A Mac building for iOS needs none of the Android toolchain.
+      export MISE_DISABLE_TOOLS=android-sdk,java,cargo:cargo-ndk
+      for dir in examples/*/; do
+        app=$(basename "$dir")
+        [ -f "$dir/twinui.toml" ] || continue
+        echo "-- $app"
+        cli build ios --app "examples/$app"
+      done
+      echo "-- twinui new"
+      new=$(new_app)
+      cli build ios --app "$new"
+      ;;
+    *) echo "verify: no stage $stage (rust, editor, swift, android, semver, ios)" >&2; exit 2 ;;
+  esac
+done
+echo "== verify: ok (${stages[*]})"

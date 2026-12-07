@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Medians, and the bootstrap 95% CI of the difference of medians (twinui − kmp), from bench
+results (one JSON object per line: platform, app, variant, metric, iteration, value, build,
+device; scripts/bench-ios writes them).
+
+  scripts/bench-stats target/bench/<run>/results.jsonl […] [--resamples 20000] [--seed 1]
+
+Per platform, variant and metric: n, the median of each app, twinui − kmp and its interval
+(percentile bootstrap, resampling each app's iterations on its own).
+"""
+
+import argparse
+import collections
+import json
+import random
+import statistics
+
+
+def ci(a, b, resamples, rng):
+    diffs = sorted(
+        statistics.median(rng.choices(a, k=len(a))) - statistics.median(rng.choices(b, k=len(b)))
+        for _ in range(resamples)
+    )
+    return diffs[int(0.025 * resamples)], diffs[int(0.975 * resamples) - 1]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("results", nargs="+")
+    parser.add_argument("--resamples", type=int, default=20000)
+    parser.add_argument("--seed", type=int, default=1)
+    args = parser.parse_args()
+    rng = random.Random(args.seed)
+
+    values = collections.defaultdict(list)
+    for path in args.results:
+        with open(path) as f:
+            for line in f:
+                if line.strip():
+                    r = json.loads(line)
+                    values[(r["platform"], r["variant"], r["metric"], r["app"])].append(r["value"])
+    keys = sorted({k[:3] for k in values})
+    print("| platform | variant | metric | n twinui/kmp | twinui | kmp | twinui-kmp | 95% CI |")
+    print("|---|---|---|---|---|---|---|---|")
+    for platform, variant, metric in keys:
+        a, b = values.get((platform, variant, metric, "twinui"), []), values.get((platform, variant, metric, "kmp"), [])
+        ma = statistics.median(a) if a else float("nan")
+        mb = statistics.median(b) if b else float("nan")
+        if a and b:
+            lo, hi = ci(a, b, args.resamples, rng)
+            diff, interval = f"{ma - mb:+.2f}", f"[{lo:+.2f}, {hi:+.2f}]"
+        else:
+            diff, interval = "", ""
+        print(f"| {platform} | {variant} | {metric} | {len(a)}/{len(b)} | {ma:.2f} | {mb:.2f} | {diff} | {interval} |")
+
+
+if __name__ == "__main__":
+    main()

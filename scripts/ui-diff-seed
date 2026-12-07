@@ -1,21 +1,16 @@
 #!/usr/bin/env bash
-# Puts a dataset (examples/nijii-home/datasets/<name>.json: profile, contacts, destinations, as
-# nijii's database columns; settings as key/value rows) into an app on the emulator, so both sides of a diff show the same
-# data. Needs a rootable image (google_apis) for `adb root`.
+# Puts a dataset (<example>/datasets/<name>.json, whatever the example reads) into the app on
+# the emulator, as files/dataset.json in its data directory (twinui::platform::data_dir()), where
+# the app reads it at launch, so both sides of a diff show the same data. Needs a rootable image
+# (google_apis) for `adb root`.
 #
-#   scripts/ui-diff-seed nijii  <dataset.json>   rows into the hand-written app's Room database
-#   scripts/ui-diff-seed twinui <dataset.json>   the file into examples/nijii-home's files dir
-#
-# nijii: the first use onboards through the UI (nijii's maestro/states/home.yaml) and keeps that
-# database as the base (in $CACHE); each seed starts from a copy of it, so the app's own
-# bookkeeping (onboarding steps, settings, Room's identity hash) is real.
+#   scripts/ui-diff-seed <dataset.json> <android app id>
 set -euo pipefail
-side="$1"; dataset="$(realpath "$2")"
+dataset="$(realpath "$1")"
+app="${2:?usage: ui-diff-seed <dataset.json> <android app id>}"
 export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5580}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/.local/share/mise/installs/android-sdk/23.0}"
 ADB="$ANDROID_HOME/platform-tools/adb"
-NIJII="${NIJII:-$HOME/github/nijii-app}"
-CACHE="${CACHE:-$HOME/.cache/twinui-ui-diff}"
 # adbd restarts as root; right after an install it sometimes drops the request.
 for try in 1 2 3 4; do
   timeout 60 "$ADB" root >/dev/null 2>&1 && break
@@ -31,52 +26,11 @@ put() { # put <local file> <app> <path in the app's data dir>, owned and labelle
   # categories after a reinstall, and then the app is denied its own files.
   ctx="$(timeout 90 "$ADB" shell stat -c %C "/data/data/$2")"
   # A fresh install has no files/ yet; what adb creates is root's, which the app can't open
-  # (it would start a new, empty database instead).
+  # (it would show no data instead).
   timeout 90 "$ADB" shell "cd /data/data/$2 && mkdir -p $dir && d=$dir && while [ \"\$d\" != . ]; do chown $uid:$uid \$d; chmod 771 \$d; chcon $ctx \$d; d=\$(dirname \$d); done"
   timeout 90 "$ADB" push "$1" "/data/data/$2/$3" >/dev/null
   timeout 90 "$ADB" shell "chown $uid:$uid /data/data/$2/$3 && chmod 600 /data/data/$2/$3 && chcon $ctx /data/data/$2/$3"
 }
 
-case "$side" in
-  twinui)
-    app=dev.twinui.nijiihome
-    timeout 90 "$ADB" shell am force-stop "$app"
-    put "$dataset" "$app" files/dataset.json
-    ;;
-  nijii)
-    app=com.backtosafety.app; db=files/SQLite/nijii.db
-    base="$CACHE/nijii-base-$(git -C "$NIJII" rev-parse --short HEAD).db"
-    if [ ! -f "$base" ]; then
-      (cd "$NIJII" && mise exec -- maestro --device "$ANDROID_SERIAL" test --no-ansi maestro/states/home.yaml) >/dev/null
-      timeout 90 "$ADB" shell am force-stop "$app"
-      tmp="$(mktemp -d)"
-      for f in nijii.db nijii.db-wal nijii.db-shm; do timeout 90 "$ADB" pull "/data/data/$app/files/SQLite/$f" "$tmp/$f" >/dev/null 2>&1 || true; done
-      # Opening it folds the write-ahead log into the file.
-      python3 -Ic 'import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); c.execute("PRAGMA wal_checkpoint(TRUNCATE)"); c.close()' "$tmp/nijii.db"
-      mkdir -p "$CACHE"; cp "$tmp/nijii.db" "$base"; rm -rf "$tmp"
-    fi
-    timeout 90 "$ADB" shell am force-stop "$app"
-    work="$(mktemp -d)"; cp "$base" "$work/nijii.db"
-    python3 -I - "$work/nijii.db" "$dataset" <<'PY'
-import json, sqlite3, sys
-db, data = sqlite3.connect(sys.argv[1]), json.load(open(sys.argv[2], encoding="utf-8"))
-profile_cols = [r[1] for r in db.execute("PRAGMA table_info(profile)") if r[1] not in ("id", "created_at", "updated_at")]
-values = {c: data["profile"].get(c) for c in profile_cols}
-db.execute(f"UPDATE profile SET {', '.join(f'{c} = ?' for c in profile_cols)}", list(values.values()))
-for key, value in data.get("settings", {}).items():
-    db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (key, value))
-for table in ("contacts", "destinations"):
-    db.execute(f"DELETE FROM {table}")
-    for i, row in enumerate(data.get(table, [])):
-        row = {**row, "sort_order": i}
-        db.execute(f"INSERT INTO {table} ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})", list(row.values()))
-db.commit()
-db.execute("PRAGMA journal_mode = DELETE")
-db.close()
-PY
-    timeout 90 "$ADB" shell "rm -f /data/data/$app/$db-wal /data/data/$app/$db-shm"
-    put "$work/nijii.db" "$app" "$db"
-    rm -rf "$work"
-    ;;
-  *) echo "ui-diff-seed: nijii or twinui" >&2; exit 2 ;;
-esac
+timeout 90 "$ADB" shell am force-stop "$app"
+put "$dataset" "$app" files/dataset.json

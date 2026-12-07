@@ -1,0 +1,21 @@
+[package]
+name = "twinui-contacts"
+description = "Pick a person from the address book with the platform's own picker"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+log = "0.4"
+# twinui::task::on_main: answers reach the app on the UI thread, outside any action.
+twinui.workspace = true
+uniffi.workspace = true
+
+[package.metadata.twinui]
+name = "contacts"
+android-namespace = "dev.twinui.contacts"
+android-install = "dev.twinui.contacts.TwinContacts.install"
+# ActivityResultRegistry, to ask for the permission and the picker outside any composition.
+android-dependencies = ["androidx.activity:activity-ktx:1.13.0"]
+ios-install = "TwinContacts.install"
+ios-frameworks = ["ContactsUI"]

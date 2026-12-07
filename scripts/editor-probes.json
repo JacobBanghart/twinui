@@ -1,0 +1,42 @@
+{
+ "file": "examples/gallery/src/lib.rs",
+ "spots": [
+  {"name": "a field", "needle": "Text(name, style: body", "word": "name",
+   "hover": "name: String", "definition": {"line": "        name: String,"}},
+  {"name": "a getter", "needle": "Text(summary)", "word": "summary",
+   "hover": "fn summary(&self) -> String", "definition": {"line": "fn summary(&self)"}},
+  {"name": "an action", "needle": "Button(\"Prominent\", action: show", "word": "show",
+   "hover": "fn show(&mut self)", "definition": {"line": "fn show(&mut self)"}},
+  {"name": "a held record's field in an expression", "needle": "if form.agree { Text", "word": "agree",
+   "hover": "agree: bool", "definition": {"line": "pub agree: bool"}},
+  {"name": "a held record's field an input binds", "needle": "Toggle(t(\"gallery:agree\"), bind: form.agree)", "word": "agree)",
+   "hover": "agree: bool", "definition": {"line": "pub agree: bool"}},
+  {"name": "a row's record field", "needle": "Text(tile.title, fill: true)", "word": "title",
+   "hover": "title: String", "definition": {"line": "pub title: String"}},
+  {"name": "an element", "needle": "Row(gap: sm, justify: start, id: \"gallery-row\"", "word": "Row",
+   "hover": "twinui::view", "definition": {"file": "crates/twinui/src/view.rs", "line": "pub struct Row"}},
+  {"name": "an attribute", "needle": "Row(gap: sm, justify: start, id: \"gallery-row\"", "word": "justify",
+   "hover": "Along the row"},
+  {"name": "a theme token", "needle": "Row(gap: sm, justify: start, id: \"gallery-row\"", "word": "sm", "offset": 0,
+   "hover": "8 points"},
+  {"name": "the screen's component", "needle": "Pill(words: \"Monthly\"", "word": "Pill",
+   "definition": {"line": "component Pill("}},
+  {"name": "a shared component", "needle": "Caption(words: \"Text\")", "word": "Caption",
+   "definition": {"file": "examples/gallery/src/components.rs", "line": "component Caption("}},
+  {"name": "a field in an expression", "needle": "if !tiles.is_empty() && count >= 0", "word": "tiles",
+   "hover": "tiles: &Vec<Tile>", "definition": {"line": "        tiles: Vec<Tile>,"}},
+  {"name": "std in an expression", "needle": "if !tiles.is_empty() && count >= 0", "word": "is_empty",
+   "hover": "fn is_empty"},
+  {"name": "a method through self", "needle": "Card(width: self.progress() * 200.0", "word": "progress",
+   "hover": "fn progress(&self) -> f64", "definition": {"line": "fn progress(&self)"}},
+  {"name": "inside format!", "needle": "Text(format!(\"{} of {}\", count, tiles.len())", "word": "tiles",
+   "hover": "tiles: &Vec<Tile>", "definition": {"line": "        tiles: Vec<Tile>,"}}
+ ],
+ "typing": [
+  {"name": "typing a binding", "was": "Text(summary)", "typed": "Text(summ|)", "completion": ["summary"]},
+  {"name": "typing an attribute", "was": "Row(gap: sm, justify: start, id: \"gallery-row\"", "typed": "Row(gap: sm, jus|: start, id: \"gallery-row\"", "completion": ["justify"]},
+  {"name": "typing a text style", "was": "Text(count, style: label)", "typed": "Text(count, style: lab|)", "completion": ["label"]},
+  {"name": "typing a color", "was": "Row(align: top) {", "typed": "Row(background: acc|, align: top) {", "completion": ["accent"]},
+  {"name": "typing after a dot", "was": "Card(width: self.progress() * 200.0", "typed": "Card(width: self.prog|() * 200.0", "completion": ["progress"]}
+ ]
+}

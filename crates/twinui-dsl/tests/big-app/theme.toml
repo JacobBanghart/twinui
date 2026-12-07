@@ -1,0 +1,34 @@
+# The test-only app's theme (tests/big-app/README.md): spacing, radii and roles its views name.
+
+[spacing]
+xxs = 2
+xs = 4
+sm = 8
+md = 12
+lg = 16
+xl = 24
+
+[radius]
+radius_sm = 4
+radius_md = 8
+radius_lg = 12
+
+[palette]
+black = "#000000"
+
+[colors]
+primary = { light = "#1D4ED8", dark = "#93C5FD" }
+on_primary = "#FFFFFF"
+background = { light = "#FFFFFF", dark = "#0B1220" }
+surface = { light = "#F1F5F9", dark = "#1E293B" }
+border = { light = "#CBD5E1", dark = "#334155" }
+text = { light = "#0F172A", dark = "#F8FAFC" }
+text_secondary = { light = "#475569", dark = "#94A3B8" }
+success = "#15803D"
+warning = "#B45309"
+danger = "#B91C1C"
+scrim = { light = "black@40%", dark = "black@60%" }
+
+[text]
+subtitle = { size = 18, line = 24, weight = "semibold" }
+button = { size = 17, line = 22, weight = "semibold" }

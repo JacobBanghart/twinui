@@ -1,0 +1,24 @@
+name=kotlin_add ns_med=33 ns_min=32 bytes_per_call=32 gcs=23 calls=15728640
+name=jni_add ns_med=44 ns_min=43 bytes_per_call=32 gcs=20 calls=7864320
+name=uniffi_noop ns_med=10930 ns_min=9024 bytes_per_call=1712 gcs=3 calls=30720
+name=uniffi_add ns_med=9514 ns_min=8368 bytes_per_call=1608 gcs=4 calls=61440
+name=uniffi_string_out ns_med=29646 ns_min=23131 bytes_per_call=3712 gcs=3 calls=15360
+name=uniffi_string_in ns_med=37494 ns_min=31732 bytes_per_call=4384 gcs=5 calls=15360
+name=uniffi_row ns_med=33438 ns_min=25169 bytes_per_call=4192 gcs=4 calls=15360
+name=uniffi_method ns_med=22796 ns_min=18041 bytes_per_call=3008 gcs=4 calls=30720
+name=uniffi_rows n=1 ns_med=33023 ns_min=28669 bytes_per_call=4704 gcs=3 calls=15360
+name=rows_split n=1 total_ns=33023 rust_clone_lower_ns=600 crossing_and_lift_ns=32423 per_row_ns=33023
+name=uniffi_rows n=10 ns_med=48711 ns_min=42138 bytes_per_call=8896 gcs=4 calls=7680
+name=rows_split n=10 total_ns=48711 rust_clone_lower_ns=3620 crossing_and_lift_ns=45091 per_row_ns=4871
+name=uniffi_rows n=100 ns_med=203583 ns_min=179726 bytes_per_call=56064 gcs=8 calls=1920
+name=rows_split n=100 total_ns=203583 rust_clone_lower_ns=32680 crossing_and_lift_ns=170903 per_row_ns=2036
+name=uniffi_rows n=1000 ns_med=1655915 ns_min=1481326 bytes_per_call=530432 gcs=8 calls=240
+name=rows_split n=1000 total_ns=1655915 rust_clone_lower_ns=334820 crossing_and_lift_ns=1321095 per_row_ns=1656
+name=uniffi_rows n=10000 ns_med=17866890 ns_min=16536280 bytes_per_call=5410816 gcs=3 calls=15
+name=rows_split n=10000 total_ns=17866890 rust_clone_lower_ns=4589890 crossing_and_lift_ns=13277000 per_row_ns=1787
+name=chatty_vs_batched rows=1000 one_call_per_row_ns=33438477 one_call_ns=see uniffi_rows n=1000
+name=callback_jvm_thread ns_med=14428 ns_min=12727 calls=300000
+name=callback_label_jvm_thread ns_med=32793 ns_min=29697 calls=300000
+name=callback_rust_thread ns_med=38878 ns_min=36979 calls=300000
+name=callback_new_rust_thread_first_call ns_med=51200 threads=200
+done blackhole=11912218010772
