@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Every voice flow on one emulator, from the repo: builds and installs the example, puts the files
+# it reads into place, and runs the flows. Needs the speech model and the installee APKs:
+#
+#   examples/voice/flows/run-all emulator-5556 <ggml-base.en-q5_1.bin> <installee-v1.apk> <installee-v2.apk> [out dir]
+#
+# (The installees: examples/notes built with `build = 1` and `build = 2` in its twinui.toml.)
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)" root="$(cd "$(dirname "$0")/../../.." && pwd)"
+device="${1:?serial}" model="${2:?the whisper model}" v1="${3:?installee v1}" v2="${4:?installee v2}" out="${5:-$root/target/voice-flows}"
+adb=(adb -s "$device")
+cd "$root"
+mise exec -- cargo run -q -p twinui-cli -- build android --app examples/voice --abis x86_64
+# -d: a self-update test may have left a newer build.
+"${adb[@]}" install -r -d target/twinui/voice/android/app/build/outputs/apk/debug/app-debug.apk
+"$here/put" "$device" "$model" whisper.bin
+"$here/put" "$device" "$root/examples/voice/fixtures/phrase.wav"
+"$here/put" "$device" "$v1" installee-v1.apk
+"$here/put" "$device" "$v2" installee-v2.apk
+PATH="$(mise where android-sdk)/platform-tools:$PATH" "$root/examples/capabilities/flows/seed" android "$device"
+"${adb[@]}" uninstall dev.twinui.notes >/dev/null 2>&1 || true
+"${adb[@]}" shell appops set dev.twinui.voice REQUEST_INSTALL_PACKAGES default
+"${adb[@]}" shell pm revoke dev.twinui.voice android.permission.RECORD_AUDIO 2>/dev/null || true
+for flow in speech microphone contacts sms installer; do
+  mise exec maestro@cli-2.11.0 -- maestro --device "$device" test --no-ansi --test-output-dir "$out" "$here/$flow.yaml"
+done
+"$here/background-mic" "$device" "$out"

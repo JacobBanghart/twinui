@@ -1,0 +1,32 @@
+# twinui-speech on the emulator: two sentences spoken and reported Done; a speech stopped part way
+# reported Stopped; the fixture phrase written to a WAV (scripts make phrase.wav from it); tones.
+appId: dev.twinui.voice
+---
+- launchApp
+- tapOn:
+    id: voice-speak
+- extendedWaitUntil:
+    visible:
+      id: voice-speech
+      text: Done
+    timeout: 30000
+- tapOn:
+    id: voice-speak-stop
+- extendedWaitUntil:
+    visible:
+      id: voice-speech
+      text: Stopped
+    timeout: 30000
+- tapOn:
+    id: voice-synthesize
+- extendedWaitUntil:
+    visible:
+      id: voice-speech
+      text: 'File: Done'
+    timeout: 30000
+- tapOn:
+    id: voice-tones
+- assertVisible:
+    id: voice-speech
+    text: 'Tones played; headset connected: false'
+- takeScreenshot: speech

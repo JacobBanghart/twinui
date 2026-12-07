@@ -1,0 +1,23 @@
+[package]
+name = "driver"
+description = "The screen-driver example: twinui-accessibility, twinui-assistant and twinui-notification-listener driving another app"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "driver"
+# lib: tests and the host build the bindings come from; cdylib: Android; staticlib: iOS.
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[dependencies]
+twinui.workspace = true
+# Android-only capabilities that drive other apps: with them here, scripts/verify compiles their
+# Kotlin adapters. They change the app's manifest a lot (three services the system binds), so they
+# have an example of their own rather than examples/capabilities.
+twinui-accessibility = { path = "../../crates/twinui-accessibility" }
+twinui-assistant = { path = "../../crates/twinui-assistant" }
+twinui-notification-listener = { path = "../../crates/twinui-notification-listener" }
+log = "0.4"
+uniffi.workspace = true

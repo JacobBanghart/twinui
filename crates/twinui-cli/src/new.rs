@@ -450,7 +450,10 @@ mod tests {
         let tools = |text: &str| text.parse::<toml::Table>().unwrap()["tools"].as_table().unwrap().clone();
         let mut app = tools(&file(&starter_of("/tmp/my-app", None, None), "mise.toml"));
         assert_eq!(app.remove("maestro").and_then(|v| v.as_str().map(str::to_owned)).as_deref(), Some("cli-2.11.0"));
-        assert_eq!(app, tools(&std::fs::read_to_string(root.join("mise.toml")).unwrap()));
+        let mut workspace = tools(&std::fs::read_to_string(root.join("mise.toml")).unwrap());
+        // CMake builds twinui-whisper's whisper.cpp: an app that uses it adds it (its reference page).
+        workspace.remove("cmake");
+        assert_eq!(app, workspace);
     }
 
     #[test]

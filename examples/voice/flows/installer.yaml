@@ -1,0 +1,43 @@
+# twinui-installer on the emulator, with dev.twinui.notes built twice (versionCode 1 and 2) and put
+# into the app's files as installee-v1.apk and installee-v2.apk (flows/put). Run with notes not
+# installed and "Install unknown apps" off for this app:
+#   adb uninstall dev.twinui.notes; adb shell appops set dev.twinui.voice REQUEST_INSTALL_PACKAGES default
+# v1 is a new app: Android asks (the switch the first time, then Install) and the app hears
+# "Waiting for a tap" before "Installed". v2 then installs with no tap: this app is its installer
+# of record (USER_ACTION_NOT_REQUIRED).
+appId: dev.twinui.voice
+---
+- launchApp
+- tapOn:
+    id: voice-install-v1
+# Android's dialog covers the app ("Waiting for a tap" is behind it, and in logcat).
+- extendedWaitUntil:
+    visible: 'Settings|Install'
+    timeout: 20000
+- runFlow:
+    when:
+      visible: Settings
+    commands:
+      - tapOn: Settings
+      - tapOn: Allow from this source
+- tapOn: Install
+# The switch's settings page stays on top of the app after the install.
+- runFlow:
+    when:
+      visible: Install unknown apps
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: voice-install
+      text: 'installee-v1.apk: Installed'
+    timeout: 60000
+- tapOn:
+    id: voice-install-v2
+- extendedWaitUntil:
+    visible:
+      id: voice-install
+      text: 'installee-v2.apk: Installed'
+    timeout: 60000
+- assertNotVisible: Do you want to update this app?
+- takeScreenshot: installer

@@ -73,7 +73,10 @@ What the CLI does with each (all in `crates/twinui-cli/src/`):
 | `android-install` | `<that>(this)` in `TwinApplication.onCreate` | — |
 | `android-dependencies`, `android-repositories` | `implementation(…)` in the module, Maven repositories in settings.gradle.kts | — |
 | `android-placeholders` | `manifestPlaceholders[k] = <twinui.toml [name] value>` in the app's build.gradle.kts; a missing value is an error naming the key (`project.rs`, `Project::setting`) | — |
+| `android-resources` | `string/<name>` and `bool/<name>` values from twinui.toml, written into the app's `res/values/twin_capabilities.xml`, which override the module's resources of those names (for `res/xml` a placeholder can't reach: an accessibility service's package list and description) | — |
+| `android-resources-if` | switches: an optional `true`/`false` key in the capability's twinui.toml section → `string/<name>` and `bool/<name>` resources written with raw values (`@null`, `true`) when it's true; absent or false writes nothing. twinui-accessibility's `dynamic` drops its XML's package filter this way | — |
 | `android-compose` | the module gets Compose (only the runtime uses it today) | — |
+| `android-cxx-shared` | `cargo ndk --link-libcxx-shared`: the NDK's `libc++_shared.so` ships beside the app's library (native C++ inside, twinui-whisper's whisper.cpp) | — |
 | `android-features.<feature>` | dependencies, repositories and network-security only when the app turns that Cargo feature on (twinui-http's `platform-verifier`) | — |
 | `ios-install` | — | `<that>()` in `TwinApp.init` |
 | `ios-frameworks` | — | `-framework` linker flags |

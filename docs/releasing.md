@@ -26,7 +26,7 @@ is breaking: docs/versioning.md's table, and `scripts/semver-check` for the Rust
 
    The Rust API is checked against the last tag, with cargo-semver-checks (`cargo binstall
    cargo-semver-checks`; the script stops first without it). The first release has no tag before
-   it: name the commit, `SEMVER_BASE=434bd08 scripts/release 0.2.0` (main's untagged 0.1.0), in
+   it: name the commit, `SEMVER_BASE=b9b24ba scripts/release 0.2.0` (main's untagged 0.1.0), in
    both commands.
 
    It checks the branch, the clean tree, that the tag is new and after the last one, that every
