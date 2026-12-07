@@ -478,6 +478,57 @@ struct GalleryScreen: View {
                     Text("Centered")
                 }
                     .frame(maxWidth: .infinity, alignment: .center)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        Text("Fits")
+                            .accessibilityIdentifier("gallery-fits-first")
+                        Text("beside")
+                            .accessibilityIdentifier("gallery-fits-second")
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Fits")
+                            .accessibilityIdentifier("gallery-fits-first")
+                        Text("beside")
+                            .accessibilityIdentifier("gallery-fits-second")
+                    }
+                }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("gallery-fits")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        Text("A label far too long to share a phone's row with what comes after it")
+                            .accessibilityIdentifier("gallery-stacks-first")
+                        Rectangle().fill(Color(.separator)).frame(width: 1)
+                        Button {
+                            store.model.submit()
+                        } label: {
+                            Text("Its action, also long")
+                                .twinFont(Tokens.label)
+                                .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                                .frame(minWidth: 58, minHeight: 40)
+                        }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("gallery-stacks-second")
+                    }
+                    VStack(alignment: .center, spacing: 12) {
+                        Text("A label far too long to share a phone's row with what comes after it")
+                            .accessibilityIdentifier("gallery-stacks-first")
+                        Rectangle().fill(Color(.separator)).frame(height: 1)
+                        Button {
+                            store.model.submit()
+                        } label: {
+                            Text("Its action, also long")
+                                .twinFont(Tokens.label)
+                                .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                                .frame(minWidth: 58, minHeight: 40)
+                        }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("gallery-stacks-second")
+                    }
+                }
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("gallery-stacks")
                 ZStack(alignment: .center) {
                     Spacer()
                 }

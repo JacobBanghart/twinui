@@ -405,7 +405,8 @@ pub struct Branch {
 pub enum Kind {
     Column { gap: Num, center: bool, children: Vec<Node> },
     /// `rule`: a Divider runs down it, stretching to the row's height.
-    Row { gap: Num, center: bool, top: bool, rule: bool, children: Vec<Node> },
+    /// `stacked`: with `stacks: true`, the children again as a Column's, for when they don't fit.
+    Row { gap: Num, center: bool, top: bool, rule: bool, children: Vec<Node>, stacked: Option<Vec<Node>> },
     Box { align: BoxAlign, children: Vec<Node> },
     Modal { shown: Ident, on_dismiss: Option<ActionRef>, scrim: Option<Color>, max_width: Option<Num>, margin: Edges, dismiss_outside: bool, sheet: bool, children: Vec<Node> },
     Progress { value: Ident, color: Color, track: Option<Color> },
@@ -456,7 +457,8 @@ impl Kind {
     /// children (its body is in its [`Function`]).
     pub fn children(&self) -> Vec<&Node> {
         match self {
-            Kind::Column { children, .. } | Kind::Row { children, .. } | Kind::Box { children, .. } | Kind::Modal { children, .. } | Kind::Flow { children, .. } | Kind::Scroll { children, .. } | Kind::For { children, .. } => children.iter().collect(),
+            Kind::Row { children, stacked, .. } => children.iter().chain(stacked.iter().flatten()).collect(),
+            Kind::Column { children, .. } | Kind::Box { children, .. } | Kind::Modal { children, .. } | Kind::Flow { children, .. } | Kind::Scroll { children, .. } | Kind::For { children, .. } => children.iter().collect(),
             Kind::If { then, otherwise, .. } => then.nodes.iter().chain(&otherwise.nodes).collect(),
             Kind::List { header, children, .. } => header.iter().chain(children).collect(),
             Kind::Use { slots, .. } => slots.iter().flatten().collect(),
@@ -951,9 +953,11 @@ impl Lowering<'_> {
             // [`Self::node`] took it off.
             Element::Styled { inner, .. } => self.kind(inner, parent),
             Element::Column { gap, center, children } => Kind::Column { gap: gap.clone(), center: *center, children: self.nodes(children, Parent::Column) },
-            Element::Row { gap, center, top, children } => {
+            Element::Row { gap, center, top, stacks, children } => {
                 let rule = children.iter().any(|c| matches!(c.untagged(), Element::Divider { .. }));
-                Kind::Row { gap: gap.clone(), center: *center, top: *top, rule, children: self.nodes(children, Parent::Row) }
+                let row = self.nodes(children, Parent::Row);
+                let stacked = stacks.then(|| self.nodes(children, Parent::Column));
+                Kind::Row { gap: gap.clone(), center: *center, top: *top, rule, children: row, stacked }
             }
             Element::Box { align, children } => Kind::Box { align: *align, children: self.nodes(children, Parent::Box) },
             Element::Modal { shown, on_dismiss, scrim, max_width, margin, dismiss_outside, sheet, children } => Kind::Modal {

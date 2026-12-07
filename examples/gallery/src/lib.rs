@@ -228,6 +228,16 @@ twinui::screen! {
                 Divider(color: muted, thickness: 2, id: "gallery-vertical-rule")
             }
             Row(gap: 0, justify: center) { Text("Centered") }
+            // `stacks`: side by side when that fits at natural widths, else a column.
+            Row(gap: sm, stacks: true, id: "gallery-fits") {
+                Text("Fits", id: "gallery-fits-first")
+                Text("beside", id: "gallery-fits-second")
+            }
+            Row(gap: md, stacks: true, justify: center, id: "gallery-stacks") {
+                Text("A label far too long to share a phone's row with what comes after it", id: "gallery-stacks-first")
+                Divider()
+                Button("Its action, also long", action: submit, style: plain, id: "gallery-stacks-second")
+            }
             // A Spacer takes a share only where space is shared out.
             Box { Spacer() }
             Flow(width: 120) { Text("A fixed width") Spacer() }

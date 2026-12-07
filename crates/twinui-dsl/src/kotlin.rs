@@ -980,22 +980,47 @@ fn styled(e: &mut Emitter, code: &mut Code, node: &Node) {
                 each(e, code, children);
             });
         }
-        Kind::Row { gap, center, top, rule, children } => {
-            code.line("Row(");
-            code.indent(|code| {
-                // A rule down the row stretches to the row's height (its tallest neighbour).
-                let intrinsic = if *rule { ".height(IntrinsicSize.Min)" } else { "" };
-                code.line(format!("modifier = {}{intrinsic}{},", base(node), boxed(style)));
-                if *center {
-                    code.line(format!("horizontalArrangement = Arrangement.spacedBy({}, Alignment.CenterHorizontally),", dp(gap)));
-                } else {
-                    code.line(format!("horizontalArrangement = Arrangement.spacedBy({}),", dp(gap)));
+        Kind::Row { gap, center, top, rule, children, stacked } => {
+            // A rule down the row stretches to the row's height (its tallest neighbour).
+            let intrinsic = if *rule { ".height(IntrinsicSize.Min)" } else { "" };
+            let row = |e: &mut Emitter, code: &mut Code, modifier: String| {
+                code.line("Row(");
+                code.indent(|code| {
+                    code.line(format!("modifier = {modifier},"));
+                    if *center {
+                        code.line(format!("horizontalArrangement = Arrangement.spacedBy({}, Alignment.CenterHorizontally),", dp(gap)));
+                    } else {
+                        code.line(format!("horizontalArrangement = Arrangement.spacedBy({}),", dp(gap)));
+                    }
+                    code.line(if *top { "verticalAlignment = Alignment.Top," } else { "verticalAlignment = Alignment.CenterVertically," });
+                });
+                code.block(")", "", |code| {
+                    each(e, code, children);
+                });
+            };
+            match stacked {
+                None => row(e, code, format!("{}{intrinsic}{}", base(node), boxed(style))),
+                // `stacks: true`: the row at its natural width if that fits, else the children
+                // in a column (TwinFitsOrStacks.kt).
+                Some(stacked) => {
+                    code.line("dev.twinui.runtime.TwinFitsOrStacks(");
+                    code.indent(|code| {
+                        code.line(format!("modifier = {}{},", base(node), boxed(style)));
+                        code.lambda("row = {", ",", |code| row(e, code, format!("Modifier{intrinsic}")));
+                        code.lambda("column = {", ",", |code| {
+                            code.line("Column(");
+                            code.indent(|code| {
+                                code.line(format!("verticalArrangement = Arrangement.spacedBy({}),", dp(gap)));
+                                if *center {
+                                    code.line("horizontalAlignment = Alignment.CenterHorizontally,");
+                                }
+                            });
+                            code.block(")", "", |code| each(e, code, stacked));
+                        });
+                    });
+                    code.line(")");
                 }
-                code.line(if *top { "verticalAlignment = Alignment.Top," } else { "verticalAlignment = Alignment.CenterVertically," });
-            });
-            code.block(")", "", |code| {
-                each(e, code, children);
-            });
+            }
         }
         Kind::Modal { shown, on_dismiss, max_width, margin, dismiss_outside, sheet: true, children, .. } => {
             let dismiss = on_dismiss.as_ref().map_or(String::new(), action);

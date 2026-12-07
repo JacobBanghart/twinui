@@ -518,7 +518,8 @@ pub enum Element {
     Column { gap: Num, center: bool, children: Vec<Element> },
     /// With `center`, the children keep their natural widths and sit in the middle.
     /// `center`: the children centered across the row; `top`: lined up at the top, not the middle.
-    Row { gap: Num, center: bool, top: bool, children: Vec<Element> },
+    /// `stacks`: a column when the children don't fit side by side.
+    Row { gap: Num, center: bool, top: bool, stacks: bool, children: Vec<Element> },
     /// Children layered on each other (a badge over a picture), each at its natural size and
     /// placed by `align`; as big as the largest, or its own `frame:`. Without children, a shape:
     /// a dot, a knob.
@@ -3334,12 +3335,13 @@ impl<'a> Checker<'a> {
                 let gap = a.number("gap").unwrap_or(Chosen::Fixed(8.0));
                 let align = a.keyword("align");
                 let justify = a.keyword("justify");
+                let stacks = a.flag("stacks");
                 let centered = justify.as_deref() == Some("center");
                 let (center, top) = (centered || style.frame.is_some(), align.as_deref() == Some("top"));
                 // What's centered along its own width needs a width to be centered in.
                 self.fills(node, &args, &mut a, &mut style, centered);
                 let children = self.children_on(node, style.background.as_ref());
-                Element::Row { gap, center, top, children }
+                Element::Row { gap, center, top, stacks, children }
             }
             "Box" => {
                 let mut a = args.read(self);

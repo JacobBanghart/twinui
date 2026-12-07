@@ -141,6 +141,7 @@ Children side by side, centered vertically (SwiftUI `HStack`, Compose `Row`).
 |---|---|---|
 | `gap` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | The gap between children. Default 8; the `card` look's is 0. |
 | `align` | top | Across the row: `top`; the middle without it. (`align: center` is an error: to center along the row, `justify: center`.) |
+| `stacks` | true or false | When its children don't fit side by side at their natural widths (large text, a narrow phone), they stack: a column, with the same gap, at the leading edge (centered with `justify: center`). Compose measures the row's natural width; SwiftUI's ViewThatFits. |
 | `justify` | start \| center | Along the row: `center`: the children centered in its width. Default start. |
 | `margin` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside, all round; not negative. On a Modal, from the screen's edges (default 20 at the sides). |
 | `margin_x` | a number, a spacing/radius token, `if … { a } else { b }`, or an expression | Space outside at the sides, where it differs from `margin`. |

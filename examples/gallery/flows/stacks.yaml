@@ -1,0 +1,17 @@
+# Row(stacks: true): side by side when the children fit at their natural widths, else stacked
+# in a column. Two short texts share a row; a long label and a button don't, at any text size.
+appId: dev.twinui.gallery
+---
+- launchApp:
+    clearState: true
+- scrollUntilVisible:
+    element:
+      id: gallery-stacks-second
+- assertVisible:
+    id: gallery-fits-second
+    rightOf:
+      id: gallery-fits-first
+- assertVisible:
+    id: gallery-stacks-second
+    below:
+      id: gallery-stacks-first

@@ -174,7 +174,7 @@ impl Column {
 
 /// Children side by side, centered vertically (SwiftUI `HStack`, Compose `Row`).
 ///
-/// Attributes: `id`, `gap`, `align`, `justify`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `actions`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
+/// Attributes: `id`, `gap`, `align`, `stacks`, `justify`, `margin`, `margin_x`, `margin_y`, `margin_top`, `margin_bottom`, `margin_start`, `margin_end`, `width`, `frame`, `height`, `min_width`, `fill`, `shadow`, `radius`, `background`, `border`, `border_width`, `border_style`, `opacity`, `action`, `label`, `value`, `actions`, `heading`, `checked`, `dimmed`, `enabled`, `padding`, `padding_x`, `padding_y`, `padding_top`, `padding_bottom`, `padding_start`, `padding_end`.
 pub struct Row;
 
 impl Row {
@@ -190,6 +190,10 @@ impl Row {
     ///
     /// Takes top.
     pub const align: Attribute = Attribute;
+    /// When its children don't fit side by side at their natural widths (large text, a narrow phone), they stack: a column, with the same gap, at the leading edge (centered with `justify: center`). Compose measures the row's natural width; SwiftUI's ViewThatFits.
+    ///
+    /// Takes true or false.
+    pub const stacks: Attribute = Attribute;
     /// Along the row: `center`: the children centered in its width. Default start.
     ///
     /// Takes start | center.

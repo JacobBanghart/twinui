@@ -554,7 +554,6 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
         modifier = modifier.fillMaxSize().testTag("gallery-scroll").background(Tokens.card).imePadding().verticalScroll(scrolledScroll).windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        GalleryPart14(store)
         GalleryPart15(store)
         GalleryPart16(store)
         GalleryPart17(store)
@@ -562,6 +561,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, store: GalleryStore = GallerySt
         GalleryPart19(store)
         GalleryPart20(store)
         GalleryPart21(store)
+        GalleryPart22(store)
     }
 }
 
@@ -611,10 +611,58 @@ private fun ColumnScope.GalleryPart1(store: GalleryStore) {
     )
 }
 
-/** GalleryScreen's piece with `gallery-icon`. */
+/** GalleryScreen's piece with `gallery-stacks`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ColumnScope.GalleryPart2(store: GalleryStore) {
+    dev.twinui.runtime.TwinFitsOrStacks(
+        modifier = Modifier.fillMaxWidth().testTag("gallery-stacks"),
+        row = {
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "A label far too long to share a phone's row with what comes after it",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.testTag("gallery-stacks-first"),
+                )
+                VerticalDivider(Modifier, thickness = 1.dp, color = DividerDefaults.color)
+                TextButton(
+                    onClick = { store.model.submit() },
+                    modifier = Modifier.testTag("gallery-stacks-second"),
+                ) {
+                    Text("Its action, also long")
+                }
+            }
+        },
+        column = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = "A label far too long to share a phone's row with what comes after it",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.testTag("gallery-stacks-first"),
+                )
+                HorizontalDivider(Modifier, thickness = 1.dp, color = DividerDefaults.color)
+                TextButton(
+                    onClick = { store.model.submit() },
+                    modifier = Modifier.testTag("gallery-stacks-second"),
+                ) {
+                    Text("Its action, also long")
+                }
+            }
+        },
+    )
+}
+
+/** GalleryScreen's piece with `gallery-icon`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart3(store: GalleryStore) {
     Row(
         modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -660,7 +708,7 @@ private fun ColumnScope.GalleryPart2(store: GalleryStore) {
 /** GalleryScreen's piece. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.GalleryPart3(store: GalleryStore) {
+private fun ColumnScope.GalleryPart4(store: GalleryStore) {
     Row(
         modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -861,7 +909,7 @@ private fun ColumnScope.GalleryPanel3(
 /** GalleryScreen's piece. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.GalleryPart7(store: GalleryStore, tile: GalleryTilesRow, index: Int) {
+private fun ColumnScope.GalleryPart8(store: GalleryStore, tile: GalleryTilesRow, index: Int) {
     Row(
         modifier = Modifier.fillMaxWidth().testTag(tile.title).semantics(mergeDescendants = true) { customActions = listOf(CustomAccessibilityAction("Move up") { store.model.raise(index.toUInt()); true }, CustomAccessibilityAction(translated("gallery:remove")) { store.model.remove(index.toUInt()); true }) },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -928,7 +976,7 @@ private fun ColumnScope.GalleryPart7(store: GalleryStore, tile: GalleryTilesRow,
 /** GalleryScreen's piece with `gallery/ *a* /comment`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.GalleryPart8(store: GalleryStore) {
+private fun ColumnScope.GalleryPart9(store: GalleryStore) {
     Column(
         modifier = Modifier.testTag("gallery/*a*/comment"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1105,7 +1153,7 @@ private fun ColumnScope.GallerySheet(
 /** GalleryScreen's piece with `gallery-text`. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun ColumnScope.GalleryPart14(store: GalleryStore) {
+private fun ColumnScope.GalleryPart15(store: GalleryStore) {
     Text(
         text = "TEXT",
         style = Tokens.label,
@@ -1205,6 +1253,44 @@ private fun ColumnScope.GalleryPart14(store: GalleryStore) {
             style = MaterialTheme.typography.bodyLarge,
         )
     }
+    dev.twinui.runtime.TwinFitsOrStacks(
+        modifier = Modifier.testTag("gallery-fits"),
+        row = {
+            Row(
+                modifier = Modifier,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Fits",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.testTag("gallery-fits-first"),
+                )
+                Text(
+                    text = "beside",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.testTag("gallery-fits-second"),
+                )
+            }
+        },
+        column = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "Fits",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.testTag("gallery-fits-first"),
+                )
+                Text(
+                    text = "beside",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.testTag("gallery-fits-second"),
+                )
+            }
+        },
+    )
+    GalleryPart2(store)
     Box(modifier = Modifier, contentAlignment = Alignment.Center) {
         Spacer(Modifier)
     }
@@ -1283,6 +1369,12 @@ private fun ColumnScope.GalleryPart14(store: GalleryStore) {
             style = MaterialTheme.typography.bodyLarge,
         )
     }
+}
+
+/** GalleryScreen's piece with `gallery-flow`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart16(store: GalleryStore) {
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomEnd) {
         Text(
             text = "Bottom end, filling",
@@ -1322,12 +1414,6 @@ private fun ColumnScope.GalleryPart14(store: GalleryStore) {
         color = Tokens.muted,
         modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
-}
-
-/** GalleryScreen's piece with `gallery-card`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.GalleryPart15(store: GalleryStore) {
     Column(
         modifier = Modifier.fillMaxWidth().height(80.dp).widthIn(min = 120.dp).testTag("gallery-card").shadow(4.dp, RoundedCornerShape(16.dp)).alpha(if (store.on) 1f else 0.5f).alpha(if (store.strict) 0.5f else 1f).alpha(0.9f).clip(RoundedCornerShape(16.dp)).background(Tokens.card).then(dev.twinui.runtime.TwinDraw.sweep(store.ratio.toFloat(), Tokens.accent)).border(2.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clickable(enabled = store.on, role = Role.Button) { store.model.show() }.clearAndSetSemantics { contentDescription = store.summary }.padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1467,6 +1553,12 @@ private fun ColumnScope.GalleryPart15(store: GalleryStore) {
             }
         }
     )
+}
+
+/** GalleryScreen's piece with `gallery-toggle`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart17(store: GalleryStore) {
     BasicTextField(
         value = store.formType,
         onValueChange = { store.model.setFormType(it) },
@@ -1488,12 +1580,6 @@ private fun ColumnScope.GalleryPart15(store: GalleryStore) {
         Text("Plain toggle", modifier = Modifier.weight(1f))
         Switch(checked = store.on, onCheckedChange = null)
     }
-}
-
-/** GalleryScreen's piece with `gallery-button`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.GalleryPart16(store: GalleryStore) {
     Row(
         modifier = Modifier.fillMaxWidth().toggleable(value = store.formAgree, role = Role.Switch, onValueChange = { store.model.setFormAgree(it) }),
         verticalAlignment = Alignment.CenterVertically,
@@ -1574,8 +1660,8 @@ private fun ColumnScope.GalleryPart16(store: GalleryStore) {
         color = Tokens.muted,
         modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
-    GalleryPart2(store)
     GalleryPart3(store)
+    GalleryPart4(store)
     Row(
         modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1676,6 +1762,12 @@ private fun ColumnScope.GalleryPart16(store: GalleryStore) {
         style = MaterialTheme.typography.bodyLarge,
         modifier = Modifier.testTag(store.exprFormatGalleryCountWordsLen),
     )
+}
+
+/** GalleryScreen's piece with `gallery-chosen`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart18(store: GalleryStore) {
     Column(
         modifier = Modifier.fillMaxWidth().alpha(if (store.exprNotStrict) 1f else 0.5f).alpha(if (store.exprRatioGt0p5) 0.5f else 1f).clip(RoundedCornerShape(16.dp)).background(Tokens.paletteViolet300A20).border(1.dp, Tokens.cardBorder, RoundedCornerShape(16.dp)).clickable(enabled = store.exprNotStrict, role = Role.Button) { store.model.show() }.clearAndSetSemantics { contentDescription = "Looked" }.padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -1691,12 +1783,6 @@ private fun ColumnScope.GalleryPart16(store: GalleryStore) {
         color = Tokens.muted,
         modifier = Modifier.semantics(mergeDescendants = true) { heading() },
     )
-}
-
-/** GalleryScreen's piece with `gallery-chosen`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.GalleryPart17(store: GalleryStore) {
     Column(
         modifier = Modifier.fillMaxWidth().testTag("gallery-chosen").shadow((if (store.on) 2.dp else 0.dp), RoundedCornerShape(12.dp)).alpha((if (store.exprCountGt3) 0.5f else 1f)).clip(RoundedCornerShape(12.dp)).background((if (store.on) Tokens.accent else Tokens.card)).border((if (store.open) 2.dp else 1.dp), (if (store.roleIsAdmin) Tokens.accent else (if (store.strict) Tokens.muted else Tokens.cardBorder)), RoundedCornerShape(12.dp)).padding((if (store.strict) 16.dp else 8.dp)),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -1809,6 +1895,12 @@ private fun ColumnScope.GalleryPart17(store: GalleryStore) {
             style = MaterialTheme.typography.bodyLarge,
         )
     }
+}
+
+/** GalleryScreen's piece with `gallery-boxed-field`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart19(store: GalleryStore) {
     Box(modifier = Modifier.padding(horizontal = 8.dp).width(120.dp).height(48.dp).clip(RoundedCornerShape(8.dp)).background(Tokens.card).clickable(role = Role.Button) { store.model.show() }.padding(2.dp), contentAlignment = Alignment.BottomEnd) {
         Text(
             text = "Boxed",
@@ -1825,12 +1917,6 @@ private fun ColumnScope.GalleryPart17(store: GalleryStore) {
             style = MaterialTheme.typography.bodyLarge,
         )
     }
-}
-
-/** GalleryScreen's piece with `gallery-boxed-field`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.GalleryPart18(store: GalleryStore) {
     BasicTextField(
         value = store.name,
         onValueChange = { store.model.setName(it) },
@@ -1952,6 +2038,12 @@ private fun ColumnScope.GalleryPart18(store: GalleryStore) {
             Text("Share")
         }
     }
+}
+
+/** GalleryScreen's piece with `gallery-fills`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart20(store: GalleryStore) {
     Row(
         modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1972,12 +2064,6 @@ private fun ColumnScope.GalleryPart18(store: GalleryStore) {
             },
         )
     }
-}
-
-/** GalleryScreen's piece with `gallery-fills`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.GalleryPart19(store: GalleryStore) {
     Row(
         modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -2096,6 +2182,12 @@ private fun ColumnScope.GalleryPart19(store: GalleryStore) {
             style = MaterialTheme.typography.bodyLarge,
         )
     }
+}
+
+/** GalleryScreen's piece with `gallery-caption`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart21(store: GalleryStore) {
     Row(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).clickable(role = Role.Button) { store.model.show() }.padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -2122,12 +2214,6 @@ private fun ColumnScope.GalleryPart19(store: GalleryStore) {
         contentDescription = null,
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp).wrapContentSize(Alignment.TopStart).size(20.dp),
     )
-}
-
-/** GalleryScreen's piece with `gallery-caption`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.GalleryPart20(store: GalleryStore) {
     Box(modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)).padding(16.dp), contentAlignment = Alignment.Center) {
     }
     FlowRow(
@@ -2254,7 +2340,7 @@ private fun ColumnScope.GalleryPart20(store: GalleryStore) {
     if (store.hasTiles) {
         TwinReorderable(store.tiles, onMove = { from, to -> store.model.moved(from.toUInt(), to.toUInt()) }) { index, tile ->
             Column(Modifier.fillMaxWidth()) {
-                GalleryPart7(store, tile, index)
+                GalleryPart8(store, tile, index)
                 Row(
                     modifier = Modifier.testTag(tile.exprFormatGalleryCheckIndex).toggleable(value = tile.done, role = Role.Checkbox) { store.model.check(index.toUInt()) }.semantics(mergeDescendants = true) { stateDescription = (tile.note ?: "") },
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -2381,7 +2467,13 @@ private fun ColumnScope.GalleryPart20(store: GalleryStore) {
         tap = { store.model.show() },
         modifier = Modifier.fillMaxWidth(),
     )
-    GalleryPart8(store)
+    GalleryPart9(store)
+}
+
+/** GalleryScreen's piece with `gallery-modal`. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun ColumnScope.GalleryPart22(store: GalleryStore) {
     Text(
         text = "FILLS, AROUND A SLOT AND UNDER A USE",
         style = Tokens.label,
@@ -2422,12 +2514,6 @@ private fun ColumnScope.GalleryPart20(store: GalleryStore) {
             )
         },
     )
-}
-
-/** GalleryScreen's piece with `gallery-modal`. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
-@Composable
-private fun ColumnScope.GalleryPart21(store: GalleryStore) {
     Column(
         modifier = Modifier.background(Tokens.accent),
         verticalArrangement = Arrangement.spacedBy(8.dp),

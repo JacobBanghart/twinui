@@ -109,6 +109,7 @@ pub const ATTRIBUTES: &[Attribute] = &[
     attr("align", Keyword(&["top"]), &["Row"], "Across the row: `top`; the middle without it. (`align: center` is an error: to center along the row, `justify: center`.)"),
     attr("align", Keyword(&["center", "top_start", "top_end", "bottom_start", "bottom_end"]), &["Box"], "Where the children sit. Default center."),
     attr("align", Keyword(&["start", "center"]), &["Text"], "`center`: centered across the available width (the text's own alignment)."),
+    attr("stacks", Flag, &["Row"], "When its children don't fit side by side at their natural widths (large text, a narrow phone), they stack: a column, with the same gap, at the leading edge (centered with `justify: center`). Compose measures the row's natural width; SwiftUI's ViewThatFits."),
     attr("justify", Keyword(&["start", "center"]), &["Row"], "Along the row: `center`: the children centered in its width. Default start."),
     attr("scrolled", Own("a bool field"), &["Scroll"], "Set true while the content is scrolled past its top (by more than 10 points)."),
     attr("progress", Fraction, &["Column", "Card"], "That much of the width (0 to 1), from the leading edge, filled with `progress_color` behind the content."),
