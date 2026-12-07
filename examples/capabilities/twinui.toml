@@ -9,6 +9,16 @@ build = 1
 root = "Capabilities"
 # Run at launch, before any screen: analytics set up without a key, so it stays off.
 start = "start"
+# Portrait only, on both platforms.
+orientation = "portrait"
+
+[ios]
+# What App Store Connect asks at every upload otherwise.
+info = { ITSAppUsesNonExemptEncryption = false }
+
+[ios.privacy]
+# The Rust standard library's Instant::now reads the time since boot: measuring time in the app.
+api = { NSPrivacyAccessedAPICategorySystemBootTime = ["35F9.1"] }
 
 [photos]
 # iOS shows these when it asks for the camera and the library.

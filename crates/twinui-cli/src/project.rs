@@ -110,6 +110,18 @@ pub struct AppConfig {
     /// Behind the icon on Android, where it's cut to the launcher's shape ("#RRGGBB").
     #[serde(default = "default_icon_background")]
     pub icon_background: String,
+    /// Which ways the app turns: `any` (the default: as the phone is held) or `portrait`, on
+    /// both platforms.
+    #[serde(default)]
+    pub orientation: Orientation,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum Orientation {
+    #[default]
+    Any,
+    Portrait,
 }
 
 /// `id` is Android's application id, iOS's bundle id, the generated code's package and a path

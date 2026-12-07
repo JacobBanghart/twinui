@@ -10,6 +10,10 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
 
 ### Breaking
 
+- **iOS: iPhone only by default.** The generated project writes `TARGETED_DEVICE_FAMILY`; it's
+  iPhone (`1`) unless twinui.toml says `[ios] devices = "iphone-and-ipad"`. XcodeGen's own
+  default was iPhone and iPad, which put the app in the iPad App Store without asking. An app
+  that ships for iPad adds that line.
 - **twinui-posthog:** `PostHogPlatform` gains `flush` and `reset` (UniFFI's foreign traits can't
   have default methods): a test fake implements them.
 - **twinui-photos:** `PhotosPlatform::pick` takes a `PickOptions` too: a test fake adds the
@@ -47,6 +51,13 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
   version and build as the OS reads them (Android's `versionName`/`versionCode`, iOS's
   `CFBundleShortVersionString`/`CFBundleVersion`), so an About screen shows what was built,
   whatever stamped twinui.toml's `[app] version` and `build` before the build.
+- **twinui.toml:** `[app] orientation = "portrait"` locks the app to portrait on both platforms
+  (Android's `screenOrientation`, iOS's `UISupportedInterfaceOrientations`). `[ios]`:
+  `devices` (`"iphone"`, `"iphone-and-ipad"`), `full-screen` (`UIRequiresFullScreen`), `info`
+  (extra Info.plist keys, `ITSAppUsesNonExemptEncryption = false`, say), and `[ios.privacy]`
+  (`tracking`, `tracking-domains`, `collected`, `api`).
+- **iOS:** every app gets a `PrivacyInfo.xcprivacy`: the runtime's required-reason APIs
+  (UserDefaults; file timestamps with `Image(url:)`) and the app's from `[ios.privacy]`.
 - **twinui-notifications:** `[notifications] small-icon` in twinui.toml: the app's status-bar
   icon on Android (a vector drawable, PNG or WebP) in place of twinui's bell. Capabilities take
   such a file through `android-drawables` in `[package.metadata.twinui]`.

@@ -77,6 +77,7 @@ root = "Counter"             # the screen! the app opens on
 # icon-background = "#FFFFFF"  # behind assets/icon.png (1024 px, opaque) on Android, in the launcher and the splash
 # backup = true              # let Android and iCloud back the app's data up (off by default)
 # restore-navigation = true  # after the OS ends the app in the background, come back on its screens
+# orientation = "portrait"   # lock to portrait on both platforms (default "any": as the phone is held)
 
 # [android]
 # bindings = "jni"           # UniFFI's JNI bindings instead of JNA's (experimental; docs/reference/android-bindings.md)
@@ -155,6 +156,28 @@ export = "development"         # development (the team's devices), ad-hoc, app-s
 # profile = "Myapp App Store"  # manual signing with this provisioning profile (its name or UUID)
 # provisioning-updates = false # automatic signing with only what's on this Mac
 ```
+
+The rest of `[ios]` is the app's shape, all optional:
+
+```toml
+[ios]
+devices = "iphone"             # TARGETED_DEVICE_FAMILY, always written: "iphone" (the default) or "iphone-and-ipad"
+full-screen = true             # UIRequiresFullScreen: no iPad multitasking (an iPad app locked to portrait needs it)
+info = { ITSAppUsesNonExemptEncryption = false }   # extra Info.plist keys: strings, booleans, numbers, arrays, tables
+
+[ios.privacy]                  # PrivacyInfo.xcprivacy, always generated
+# tracking = false
+# tracking-domains = []
+api = { NSPrivacyAccessedAPICategorySystemBootTime = ["35F9.1"] }  # the app's required-reason APIs, with their reasons
+# collected = [{ NSPrivacyCollectedDataType = "NSPrivacyCollectedDataTypeProductInteraction", NSPrivacyCollectedDataTypeLinked = false, NSPrivacyCollectedDataTypeTracking = false, NSPrivacyCollectedDataTypePurposes = ["NSPrivacyCollectedDataTypePurposeAnalytics"] }]
+```
+
+The privacy manifest always has the runtime's own required-reason APIs (UserDefaults, CA92.1, for
+the per-app language; with `Image(url:)`, file timestamps, C617.1, for its disk cache), and
+`NSPrivacyTracking` false with no collected data unless `[ios.privacy]` says otherwise. What the
+app's Rust and its other dependencies reach is the app's to declare in `api`: Rust's
+`Instant::now` reads the time since boot, for one (35F9.1). An `info` key that twinui writes itself
+(the version, a usage description, orientations) is an error that says where to set it.
 
 The team id is your certificates' OU (`twinui doctor` lists each identity's), not the code in
 parentheses after your name. Without `profile`, signing is automatic, as in Xcode: with Xcode signed

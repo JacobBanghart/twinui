@@ -25,6 +25,7 @@ pub fn generate(project: &Project, perf: bool) -> Result<PathBuf, String> {
     let pins = crate::pins::load(&project.config.sections)?;
     let bench = Bench::load(&project.config.sections)?;
     let signing = crate::ios_ship::Signing::load(&project.config.sections)?.settings();
+    let shape = Shape::load(project)?;
     let out = project.out_dir("ios");
     let app = &project.config.app;
     let product = product_name(&project.package);
@@ -138,6 +139,9 @@ pub fn generate(project: &Project, perf: bool) -> Result<PathBuf, String> {
         let locales: String = release_locales.iter().map(|l| format!("        <string>{}</string>\n", xml(l))).collect();
         info_keys.push_str(&format!("    <key>CFBundleLocalizations</key>\n    <array>\n{locales}    </array>\n"));
     }
+    info_keys.push_str(&shape.info_keys(&info_keys, &info_settings)?);
+    // What the app reaches that Apple asks a reason for (PrivacyInfo.xcprivacy), in the bundle.
+    write(&out.join("Sources/PrivacyInfo.xcprivacy"), privacy_manifest(project, &shape))?;
     let mut info_plist_setting = String::new();
     let _ = std::fs::remove_file(out.join("Links-Info.plist"));
     if info_keys.is_empty() {
@@ -176,7 +180,7 @@ pub fn generate(project: &Project, perf: bool) -> Result<PathBuf, String> {
         "{HEADER}name: {product}\noptions:\n  bundleIdPrefix: {id}\n{development_language}  deploymentTarget:\n    iOS: \"{DEPLOYMENT_TARGET}\"\nsettings:\n  base:\n    SWIFT_VERSION: \"5.0\"\n{packages_section}\
          targets:\n  {product}:\n    type: application\n    platform: iOS\n    sources:\n      - path: Sources\n{dependencies}{scheme}    settings:\n      base:\n        \
          PRODUCT_BUNDLE_IDENTIFIER: {id}\n        MARKETING_VERSION: \"{version}\"\n        CURRENT_PROJECT_VERSION: \"{build}\"\n        GENERATE_INFOPLIST_FILE: YES\n        \
-         INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n{launch_setting}{icon_setting}{entitlements_setting}{signing}{info_settings}{info_plist_setting}        \
+         INFOPLIST_KEY_CFBundleDisplayName: \"{name}\"\n{shape_settings}{launch_setting}{icon_setting}{entitlements_setting}{signing}{info_settings}{info_plist_setting}        \
          SWIFT_INCLUDE_PATHS: ['$(inherited)', '$(SRCROOT)/include']\n        OTHER_LDFLAGS: [{ldflags}]\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphoneos*]: ['$(inherited)', '{target_dir}/{device}/release']\n        \
          LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: ['$(inherited)', '{target_dir}/{simulator}/release']\n        \
@@ -186,11 +190,176 @@ pub fn generate(project: &Project, perf: bool) -> Result<PathBuf, String> {
         build = app.build,
         name = project.words(&app.name, None)?.replace('"', "\\\""),
         ldflags = ldflags.join(", "),
+        shape_settings = shape.settings(project.config.app.orientation)?,
         device = TARGETS[0],
         simulator = TARGETS[1],
     ))?;
     eprintln!("twinui: iOS project in {}", out.display());
     Ok(out)
+}
+
+/// twinui.toml's `[ios]` keys about the app itself (the rest of `[ios]` is signing:
+/// crate::ios_ship::Signing).
+#[derive(Debug, Default, PartialEq)]
+pub(crate) struct Shape {
+    /// `devices = "iphone-and-ipad"`; iPhone only by default, as twinui makes phone apps
+    /// (XcodeGen's own default would be both).
+    ipad: bool,
+    /// `full-screen = true`: UIRequiresFullScreen, no iPad multitasking.
+    full_screen: bool,
+    /// `info = { Key = value }`: Info.plist keys as written, each as plist XML.
+    info: Vec<(String, String)>,
+    /// `[ios.privacy]`.
+    tracking: bool,
+    tracking_domains: Vec<String>,
+    /// `collected`: NSPrivacyCollectedDataTypes as written (Apple's keys), as plist XML.
+    collected: Option<String>,
+    /// Required-reason API category → the reasons, the app's own (`api`).
+    api: std::collections::BTreeMap<String, std::collections::BTreeSet<String>>,
+}
+
+impl Shape {
+    pub(crate) fn load(project: &Project) -> Result<Shape, String> {
+        let mut shape = Shape::default();
+        let Some(ios) = project.config.sections.get("ios") else { return Ok(shape) };
+        if let Some(devices) = ios.get("devices") {
+            shape.ipad = match devices.as_str() {
+                Some("iphone") => false,
+                Some("iphone-and-ipad") => true,
+                _ => return Err(format!("twinui.toml [ios] devices = {devices}: it's \"iphone\" (the default) or \"iphone-and-ipad\"")),
+            };
+        }
+        if let Some(full) = ios.get("full-screen") {
+            shape.full_screen = full.as_bool().ok_or("twinui.toml [ios] full-screen is true or false")?;
+        }
+        if let Some(info) = ios.get("info") {
+            let table = info.as_table().ok_or("twinui.toml [ios] info is a table of Info.plist keys: info = { ITSAppUsesNonExemptEncryption = false }")?;
+            for (key, value) in table {
+                shape.info.push((key.clone(), plist_value(value).map_err(|e| format!("twinui.toml [ios] info.{key}: {e}"))?));
+            }
+        }
+        if let Some(privacy) = ios.get("privacy") {
+            let privacy = privacy.as_table().ok_or("twinui.toml [ios.privacy] is a table")?;
+            for (key, value) in privacy {
+                match key.as_str() {
+                    "tracking" => shape.tracking = value.as_bool().ok_or("twinui.toml [ios.privacy] tracking is true or false")?,
+                    "tracking-domains" => {
+                        shape.tracking_domains = strings(value).ok_or("twinui.toml [ios.privacy] tracking-domains is a list of hosts")?;
+                    }
+                    "collected" => {
+                        let entries = value.as_array().filter(|a| a.iter().all(toml::Value::is_table));
+                        let entries = entries.ok_or("twinui.toml [ios.privacy] collected is a list of tables with Apple's keys (NSPrivacyCollectedDataType, …)")?;
+                        shape.collected = Some(plist_value(&toml::Value::Array(entries.clone()))?);
+                    }
+                    "api" => {
+                        let api = value.as_table().ok_or("twinui.toml [ios.privacy] api is a table: api = { NSPrivacyAccessedAPICategoryUserDefaults = [\"CA92.1\"] }")?;
+                        for (category, reasons) in api {
+                            if !category.starts_with("NSPrivacyAccessedAPICategory") {
+                                return Err(format!("twinui.toml [ios.privacy] api.{category}: a category is NSPrivacyAccessedAPICategory… (Apple's \"Describing use of required reason API\")"));
+                            }
+                            let reasons = strings(reasons).ok_or_else(|| format!("twinui.toml [ios.privacy] api.{category} is a list of reason codes ([\"CA92.1\"])"))?;
+                            shape.api.entry(category.clone()).or_default().extend(reasons);
+                        }
+                    }
+                    _ => return Err(format!("twinui.toml [ios.privacy] has no `{key}` (it has tracking, tracking-domains, collected, api)")),
+                }
+            }
+        }
+        Ok(shape)
+    }
+
+    /// The build settings: the device family, always written; the orientations and full screen
+    /// when asked for.
+    fn settings(&self, orientation: crate::project::Orientation) -> Result<String, String> {
+        let mut settings = format!("        TARGETED_DEVICE_FAMILY: \"{}\"\n", if self.ipad { "1,2" } else { "1" });
+        if orientation == crate::project::Orientation::Portrait {
+            // An iPad app that multitasks must take every orientation; App Store review refuses
+            // one that doesn't.
+            if self.ipad && !self.full_screen {
+                return Err("twinui.toml: orientation = \"portrait\" with [ios] devices = \"iphone-and-ipad\" needs [ios] full-screen = true: \
+                     an iPad app that shares the screen takes every orientation".into());
+            }
+            settings.push_str("        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait\n");
+        }
+        if self.full_screen {
+            settings.push_str("        INFOPLIST_KEY_UIRequiresFullScreen: YES\n");
+        }
+        Ok(settings)
+    }
+
+    /// The `info` keys for the partial Info.plist. A key twinui writes itself (in `generated`,
+    /// the partial plist so far, or `settings`, the build settings) is an error naming where it
+    /// comes from instead.
+    fn info_keys(&self, generated: &str, settings: &str) -> Result<String, String> {
+        const OWN: [&str; 6] = ["CFBundleShortVersionString", "CFBundleVersion", "CFBundleIdentifier", "CFBundleDisplayName", "UIRequiresFullScreen", "UISupportedInterfaceOrientations"];
+        let mut keys = String::new();
+        for (key, value) in &self.info {
+            let written = generated.contains(&format!("<key>{key}</key>")) || settings.contains(&format!("INFOPLIST_KEY_{key}:"));
+            if written || OWN.contains(&key.as_str()) {
+                return Err(format!(
+                    "twinui.toml [ios] info.{key}: twinui writes {key} itself, from [app] (version, build, id, name, orientation), [ios] \
+                     (full-screen), `links`, [[http.pins]], the catalog or a capability's setting: set it there"
+                ));
+            }
+            keys.push_str(&format!("    <key>{}</key>\n    {value}\n", xml(key)));
+        }
+        Ok(keys)
+    }
+}
+
+/// A TOML value as plist XML: a string, a boolean, an integer, a real, or arrays and tables of
+/// them.
+fn plist_value(value: &toml::Value) -> Result<String, String> {
+    Ok(match value {
+        toml::Value::String(s) => format!("<string>{}</string>", xml(s)),
+        toml::Value::Boolean(b) => if *b { "<true/>" } else { "<false/>" }.into(),
+        toml::Value::Integer(i) => format!("<integer>{i}</integer>"),
+        toml::Value::Float(f) => format!("<real>{f}</real>"),
+        toml::Value::Array(items) => format!("<array>{}</array>", items.iter().map(plist_value).collect::<Result<String, _>>()?),
+        toml::Value::Table(table) => format!(
+            "<dict>{}</dict>",
+            table.iter().map(|(k, v)| Ok(format!("<key>{}</key>{}", xml(k), plist_value(v)?))).collect::<Result<String, String>>()?
+        ),
+        toml::Value::Datetime(_) => return Err("a date isn't an Info.plist value here; write it as a string".into()),
+    })
+}
+
+fn strings(value: &toml::Value) -> Option<Vec<String>> {
+    value.as_array()?.iter().map(|v| v.as_str().map(str::to_owned)).collect()
+}
+
+/// PrivacyInfo.xcprivacy: whether the app tracks and what data it collects (`[ios.privacy]`,
+/// nothing unless it says), and the required-reason APIs
+/// it reaches with their reasons: the runtime's own, then the app's (`api`), which covers its
+/// Rust and its dependencies. The runtime reads UserDefaults for the per-app language (CA92.1:
+/// the app's own values); with `Image(url:)`, its disk cache reads its files' dates (C617.1:
+/// files in the app's container). The SDKs a capability links (PostHog's) bring their own.
+fn privacy_manifest(project: &Project, shape: &Shape) -> String {
+    let mut api = shape.api.clone();
+    api.entry("NSPrivacyAccessedAPICategoryUserDefaults".into()).or_default().insert("CA92.1".into());
+    if project.screens.iter().any(|s| s.uses_url_images()) {
+        api.entry("NSPrivacyAccessedAPICategoryFileTimestamp".into()).or_default().insert("C617.1".into());
+    }
+    let types: String = api
+        .iter()
+        .map(|(category, reasons)| {
+            let reasons: String = reasons.iter().map(|r| format!("                <string>{}</string>\n", xml(r))).collect();
+            format!(
+                "        <dict>\n            <key>NSPrivacyAccessedAPIType</key>\n            <string>{}</string>\n            \
+                 <key>NSPrivacyAccessedAPITypeReasons</key>\n            <array>\n{reasons}            </array>\n        </dict>\n",
+                xml(category)
+            )
+        })
+        .collect();
+    let domains: String = shape.tracking_domains.iter().map(|d| format!("        <string>{}</string>\n", xml(d))).collect();
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- {} -->\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n\
+         <plist version=\"1.0\">\n<dict>\n    <key>NSPrivacyTracking</key>\n    {}\n    <key>NSPrivacyTrackingDomains</key>\n    <array>\n{domains}    </array>\n    \
+         <key>NSPrivacyCollectedDataTypes</key>\n    {}\n    <key>NSPrivacyAccessedAPITypes</key>\n    <array>\n{types}    </array>\n</dict>\n</plist>\n",
+        HEADER.trim_start_matches("# ").trim(),
+        if shape.tracking { "<true/>" } else { "<false/>" },
+        shape.collected.as_deref().unwrap_or("<array/>"),
+    )
 }
 
 /// The app's entry point: the runtime, then each capability, then the app's `start`, before any
@@ -679,7 +848,7 @@ fn utf8(path: &Path) -> Result<Utf8PathBuf, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{app_swift, header_keywords, image_assets, launch_color, launch_screen, perf_tests, perf_tests_swift, xcodebuild_args, Bench};
+    use super::{app_swift, header_keywords, image_assets, launch_color, launch_screen, perf_tests, perf_tests_swift, privacy_manifest, xcodebuild_args, Bench, Shape};
     use crate::project::Project;
     use crate::util::write;
 
@@ -718,6 +887,109 @@ mod tests {
 
     /// The app's data stays off iCloud unless twinui.toml says otherwise, set before the
     /// capabilities and the app's `start` can write anything.
+    fn shaped(edit: impl FnOnce(&mut toml::Table)) -> Result<(Project, Shape), String> {
+        let mut project = Project::load(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/notes")).unwrap();
+        let mut ios = toml::Table::new();
+        edit(&mut ios);
+        project.config.sections.insert("ios".into(), ios);
+        let shape = Shape::load(&project)?;
+        Ok((project, shape))
+    }
+
+    /// iPhone only unless the app says otherwise, always written (XcodeGen's own default is
+    /// iPhone and iPad); portrait and full screen when asked for, and portrait on an iPad that
+    /// multitasks is an error, as App Store review refuses it.
+    #[test]
+    fn the_device_family_is_explicit_and_portrait_locks() {
+        use crate::project::Orientation;
+        let (_, shape) = shaped(|_| {}).unwrap();
+        assert_eq!(shape.settings(Orientation::Any).unwrap(), "        TARGETED_DEVICE_FAMILY: \"1\"\n");
+        let portrait = shape.settings(Orientation::Portrait).unwrap();
+        assert!(portrait.contains("INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait"), "{portrait}");
+
+        let (_, shape) = shaped(|ios| {
+            ios.insert("devices".into(), "iphone-and-ipad".into());
+        })
+        .unwrap();
+        assert!(shape.settings(Orientation::Any).unwrap().contains("TARGETED_DEVICE_FAMILY: \"1,2\""));
+        assert!(shape.settings(Orientation::Portrait).unwrap_err().contains("needs [ios] full-screen = true"));
+        let (_, shape) = shaped(|ios| {
+            ios.insert("devices".into(), "iphone-and-ipad".into());
+            ios.insert("full-screen".into(), true.into());
+        })
+        .unwrap();
+        let settings = shape.settings(Orientation::Portrait).unwrap();
+        assert!(settings.contains("INFOPLIST_KEY_UIRequiresFullScreen: YES") && settings.contains("UIInterfaceOrientationPortrait"), "{settings}");
+
+        let Err(error) = shaped(|ios| {
+            ios.insert("devices".into(), "ipad".into());
+        }) else { panic!("ipad alone") };
+        assert!(error.contains("\"iphone\" (the default) or \"iphone-and-ipad\""), "{error}");
+        // Signing reads the same section and lets these through.
+        let mut sections = std::collections::BTreeMap::new();
+        sections.insert("ios".to_string(), toml::toml! { devices = "iphone" full-screen = true info = { A = 1 } });
+        assert!(crate::ios_ship::Signing::load(&sections).is_ok());
+    }
+
+    /// `info` keys go into the partial Info.plist as plist values; one twinui writes itself is
+    /// an error that says where it comes from.
+    #[test]
+    fn extra_info_plist_keys_are_written_as_plist() {
+        let (_, shape) = shaped(|ios| {
+            ios.insert("info".into(), toml::Value::Table(toml::toml! {
+                ITSAppUsesNonExemptEncryption = false
+                LSApplicationQueriesSchemes = ["tel", "sms"]
+                Retries = 3
+            }));
+        })
+        .unwrap();
+        let keys = shape.info_keys("", "").unwrap();
+        assert!(keys.contains("    <key>ITSAppUsesNonExemptEncryption</key>\n    <false/>\n"), "{keys}");
+        assert!(keys.contains("<key>LSApplicationQueriesSchemes</key>\n    <array><string>tel</string><string>sms</string></array>"), "{keys}");
+        assert!(keys.contains("<integer>3</integer>"), "{keys}");
+
+        let (_, shape) = shaped(|ios| {
+            ios.insert("info".into(), toml::Value::Table(toml::toml! { NSCameraUsageDescription = "x" }));
+        })
+        .unwrap();
+        let error = shape.info_keys("", "        INFOPLIST_KEY_NSCameraUsageDescription: \"Photos\"\n").unwrap_err();
+        assert!(error.contains("twinui writes NSCameraUsageDescription itself"), "{error}");
+        let (_, shape) = shaped(|ios| {
+            ios.insert("info".into(), toml::Value::Table(toml::toml! { UIRequiresFullScreen = true }));
+        })
+        .unwrap();
+        assert!(shape.info_keys("", "").is_err());
+    }
+
+    /// The privacy manifest has the runtime's required-reason APIs and the app's, merged, and
+    /// says the app doesn't track unless it says so.
+    #[test]
+    fn the_privacy_manifest_has_the_runtimes_reasons_and_the_apps() {
+        let (project, shape) = shaped(|_| {}).unwrap();
+        let manifest = privacy_manifest(&project, &shape);
+        assert!(manifest.contains("<key>NSPrivacyTracking</key>\n    <false/>"), "{manifest}");
+        assert!(manifest.contains("<string>NSPrivacyAccessedAPICategoryUserDefaults</string>"), "{manifest}");
+        assert!(!manifest.contains("FileTimestamp"), "Notes has no Image(url:): {manifest}");
+        assert!(manifest.contains("<key>NSPrivacyCollectedDataTypes</key>\n    <array/>"), "{manifest}");
+
+        let (project, shape) = shaped(|ios| {
+            ios.insert("privacy".into(), toml::Value::Table(toml::toml! {
+                api = { NSPrivacyAccessedAPICategoryUserDefaults = ["CA92.1"], NSPrivacyAccessedAPICategorySystemBootTime = ["35F9.1"] }
+                collected = [{ NSPrivacyCollectedDataType = "NSPrivacyCollectedDataTypeProductInteraction", NSPrivacyCollectedDataTypeLinked = false }]
+            }));
+        })
+        .unwrap();
+        let manifest = privacy_manifest(&project, &shape);
+        assert_eq!(manifest.matches("<string>CA92.1</string>").count(), 1, "the runtime's and the app's, once: {manifest}");
+        assert!(manifest.contains("<string>NSPrivacyAccessedAPICategorySystemBootTime</string>") && manifest.contains("<string>35F9.1</string>"), "{manifest}");
+        assert!(manifest.contains("<key>NSPrivacyCollectedDataTypeLinked</key><false/>"), "{manifest}");
+
+        let Err(error) = shaped(|ios| {
+            ios.insert("privacy".into(), toml::Value::Table(toml::toml! { api = { UserDefaults = ["CA92.1"] } }));
+        }) else { panic!("a bare category") };
+        assert!(error.contains("a category is NSPrivacyAccessedAPICategory"), "{error}");
+    }
+
     #[test]
     fn backup_is_off_until_the_app_says_so() {
         let mut project = Project::load(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/notes")).unwrap();
