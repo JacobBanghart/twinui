@@ -103,6 +103,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -803,7 +805,7 @@ private fun ColumnScope.GalleryPanel3(
 @Composable
 private fun ColumnScope.GalleryPart6(store: GalleryStore, tile: GalleryTilesRow, index: Int) {
     Row(
-        modifier = Modifier.fillMaxWidth().testTag(tile.title),
+        modifier = Modifier.fillMaxWidth().testTag(tile.title).semantics(mergeDescendants = true) { customActions = listOf(CustomAccessibilityAction("Move up") { store.model.raise(index.toUInt()); true }, CustomAccessibilityAction(translated("gallery:remove")) { store.model.remove(index.toUInt()); true }) },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

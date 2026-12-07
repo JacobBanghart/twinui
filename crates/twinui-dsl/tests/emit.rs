@@ -1674,3 +1674,31 @@ fn a_text_in_runs_is_one_paragraph_of_styled_spans() {
         assert!(swift.contains(expected), "Swift lacks {expected}:\n{swift}");
     }
 }
+
+/// A reorderable row offers screen readers what a drag does, by name.
+#[test]
+fn custom_actions_are_offered_by_name() {
+    let screen = twinui_dsl::parse_screen(
+        quote::quote! {
+            struct S { rows: Vec<String> }
+            impl S { fn up(&mut self, index: u32) {} fn down(&mut self, index: u32) {} }
+            view {
+                Column {
+                    for row, index in rows {
+                        Row(actions: [("Move up", up(index)), ("Move down", down(index))]) { Text(row) }
+                    }
+                }
+            }
+        },
+        None,
+    )
+    .unwrap();
+    let options = twinui_dsl::KotlinOptions { package: "p".into(), bindings_package: "b".into(), library: "l".into() };
+    let kotlin = twinui_dsl::kotlin::emit(&screen, &options);
+    let expected = "semantics(mergeDescendants = true) { customActions = listOf(CustomAccessibilityAction(\"Move up\") { store.model.up(index.toUInt()); true }, CustomAccessibilityAction(\"Move down\") { store.model.down(index.toUInt()); true }) }";
+    assert!(kotlin.contains(expected), "Kotlin lacks {expected}:\n{kotlin}");
+    let swift = twinui_dsl::swift::emit(&screen);
+    for expected in [".accessibilityElement(children: .combine)", ".accessibilityAction(named: \"Move up\") { store.model.up(index: UInt32(index)) }"] {
+        assert!(swift.contains(expected), "Swift lacks {expected}:\n{swift}");
+    }
+}

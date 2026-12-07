@@ -465,6 +465,8 @@ pub struct Modifiers {
     pub label: Option<TextSource>,
     /// What it's at, read after its words (Compose's state description, SwiftUI's value).
     pub value: Option<TextSource>,
+    /// Actions screen readers offer by name: (what they're called, what they do).
+    pub actions: Vec<(TextSource, ActionRef)>,
     /// Read as a heading.
     pub heading: bool,
     /// A checkbox, checked while this is true: its action toggles it.
@@ -476,7 +478,7 @@ impl Modifiers {
     /// Whether it says nothing at all. Every field by name, so a new one doesn't compile until
     /// it's here.
     fn is_empty(&self) -> bool {
-        let Modifiers { id, margin, fill, hug, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, value, heading, checked, padding } = self;
+        let Modifiers { id, margin, fill, hug, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, value, actions, heading, checked, padding } = self;
         id.is_none()
             && !fill
             && !hug
@@ -499,6 +501,7 @@ impl Modifiers {
             && action.is_none()
             && label.is_none()
             && value.is_none()
+            && actions.is_empty()
             && !heading
             && checked.is_none()
             && *padding == Edges::default()
@@ -963,6 +966,7 @@ impl Element {
                 if let Some(id) = &mut style.id {
                     source(id);
                 }
+                style.actions.iter_mut().for_each(|(name, _)| source(name));
                 if let Some(label) = &mut style.label {
                     source(label);
                 }
@@ -1863,6 +1867,9 @@ impl<'a> Checker<'a> {
     /// naming its color gives it a width.
     fn modifiers(&mut self, a: &mut Read) -> Modifiers {
         let mut style = a.style();
+        if a.shared("actions") {
+            style.actions = a.own("actions").map(|value| self.custom_actions(value)).unwrap_or_default();
+        }
         if style.border.is_some() || style.border_width.is_some() || style.dashed {
             style.border = style.border.or_else(|| Some(self.role("border").unwrap_or_else(|| Chosen::Fixed(PLATFORM_EDGE.into()))));
             style.border_width = style.border_width.or(Some(Chosen::Fixed(1.0)));
@@ -4495,6 +4502,41 @@ self.error(node.kind.span(), format!("component {name} uses itself"));
         children
     }
 
+    /// `actions: [("Move up", up(index)), …]`: each a name for people and an action.
+    fn custom_actions(&mut self, value: Value) -> Vec<(TextSource, ActionRef)> {
+        let usage = "`actions:` takes `[(\"Name\", action), …]`: words a screen reader says, and the action it calls";
+        let Value::Expr(expr) = value else {
+            self.error(value.span(), usage);
+            return Vec::new();
+        };
+        let syn::Expr::Array(array) = *expr else {
+            self.error(syn::spanned::Spanned::span(&*expr), usage);
+            return Vec::new();
+        };
+        let mut actions = Vec::new();
+        for element in array.elems {
+            let span = syn::spanned::Spanned::span(&element);
+            let syn::Expr::Tuple(pair) = element else {
+                self.error(span, usage);
+                continue;
+            };
+            let parts: Vec<Value> = pair.elems.iter().filter_map(|e| syn::parse2::<Value>(quote::ToTokens::to_token_stream(e)).ok()).collect();
+            let [name, action] = &parts[..] else {
+                self.error(span, usage);
+                continue;
+            };
+            let name = match name {
+                Value::Str(lit) => Some(TextSource::Literal(lit.value())),
+                Value::Translated(key, args) => self.translated(key, args, "an action's name"),
+                other => self.text_binding(other).map(TextSource::Bound),
+            };
+            if let (Some(name), Some(action)) = (name, self.action(action)) {
+                actions.push((name, action));
+            }
+        }
+        actions
+    }
+
     /// A Text's block as its runs: Spans, and `for` and `if` around them.
     fn runs(&mut self, elements: Vec<Element>) -> Vec<Run> {
         let mut runs = Vec::new();
@@ -4846,6 +4888,8 @@ impl Read {
             // Canvas's and Slider's `value:` are their own (a Canvas's a binding, a Slider's
             // read in its arm first): the shared one is the containers' and Text's words.
             value: if matches!(self.got.iter().find(|(n, _, _)| *n == "value"), Some((_, _, Some(Got::Words(_))))) { self.words("value") } else { None },
+            // Read by the checker, which knows its actions ([`Checker::modifiers`]).
+            actions: Vec::new(),
             heading: self.shared("heading") && self.flag("heading"),
             checked: shared!("checked", test),
             padding: self.edges("padding"),

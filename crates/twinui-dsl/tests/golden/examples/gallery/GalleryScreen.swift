@@ -1914,6 +1914,9 @@ private struct GalleryPart4: View {
                 .layoutPriority(1)
         }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityAction(named: "Move up") { store.model.raise(index: UInt32(index)) }
+            .accessibilityAction(named: translated("gallery:remove")) { store.model.remove(index: UInt32(index)) }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(tile.title)
     }

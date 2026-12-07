@@ -97,6 +97,12 @@ twinui::screen! {
         fn dismiss(&mut self) {
             self.open = false;
         }
+        /// A row one place up: a reorderable row's action for screen readers, which can't drag.
+        fn raise(&mut self, index: u32) {
+            if index > 0 {
+                self.moved(index, index - 1);
+            }
+        }
         fn check(&mut self, index: u32) {
             if let Some(tile) = self.tiles.get_mut(index as usize) {
                 tile.done = !tile.done;
@@ -424,7 +430,7 @@ twinui::screen! {
             Caption(words: "Rows of records")
             if has_tiles {
                 for tile, index in tiles, reorder: moved {
-                    Row(id: tile.title, fill: true) {
+                    Row(id: tile.title, fill: true, actions: [("Move up", raise(index)), (t("gallery:remove"), remove(index))]) {
                         Text(tile.title, fill: true)
                         Text(tile.note)
                         Text(tile.score)

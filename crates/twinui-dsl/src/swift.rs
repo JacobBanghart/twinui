@@ -714,7 +714,7 @@ fn dress(code: &mut Code, style: &Style, frame: Frame) {
         } else if let Some(label) = &style.label {
             code.line(".accessibilityElement(children: .ignore)");
             code.line(format!(".accessibilityLabel({})", words(label)));
-        } else if frame.container && (style.value.is_some() || style.heading) {
+        } else if frame.container && (style.value.is_some() || style.heading || !style.actions.is_empty()) {
             // One element, as a Text is, to carry them: its children's words are its label.
             code.line(".accessibilityElement(children: .combine)");
         }
@@ -723,6 +723,9 @@ fn dress(code: &mut Code, style: &Style, frame: Frame) {
         }
         if style.heading {
             code.line(".accessibilityAddTraits(.isHeader)");
+        }
+        for (name, on) in &style.actions {
+            code.line(format!(".accessibilityAction(named: {}) {{ {} }}", string(name), action(on)));
         }
         if let Some(id) = &style.id {
             // A container that isn't an element gives its ID to everything in it, over their own.

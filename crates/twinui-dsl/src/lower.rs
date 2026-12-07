@@ -247,12 +247,12 @@ impl Style {
 impl Style {
     /// What its modifiers weigh: see [`Node::weight`].
     fn weight(&self) -> usize {
-        let Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled, dimmed, opacity, action, label, value, heading, checked, padding } = self;
+        let Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled, dimmed, opacity, action, label, value, actions, heading, checked, padding } = self;
         let sides = |edges: &Edges| if edges.sides().iter().any(Option::is_some) { 22 } else { 0 };
         let set = [frame.is_some(), width.is_some(), height.is_some(), min_width.is_some(), min_height.is_some(), id.is_some(), opacity.is_some(), enabled.is_some(), dimmed.is_some()].iter().filter(|&&b| b).count();
         let shaped = [shadow.is_some(), radius.is_some(), background.is_some(), progress.is_some(), edge.is_some()].iter().filter(|&&b| b).count();
         let tap = if action.is_some() { 64 } else { 0 } + if label.is_some() { 48 } else { 0 };
-        let read = [value.is_some(), *heading, checked.is_some()].iter().filter(|&&b| b).count() * 32;
+        let read = [value.is_some(), *heading, checked.is_some()].iter().filter(|&&b| b).count() * 32 + actions.len() * 64;
         sides(margin) + sides(padding) + 16 * set + 26 * shaped + tap + read
     }
 }
@@ -335,6 +335,7 @@ pub struct Style {
     pub action: Option<ActionRef>,
     pub label: Option<TextSource>,
     pub value: Option<TextSource>,
+    pub actions: Vec<(TextSource, ActionRef)>,
     pub heading: bool,
     pub checked: Option<Test>,
     pub padding: Edges,
@@ -343,9 +344,9 @@ pub struct Style {
 impl Style {
     /// Every field by name, so a new one doesn't compile until it's here.
     fn of(modifiers: &Modifiers) -> Style {
-        let Modifiers { id, margin, fill: _, hug: _, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, value, heading, checked, padding } = modifiers.clone();
+        let Modifiers { id, margin, fill: _, hug: _, frame, width, height, min_width, min_height, shadow, radius, background, progress, border, border_width, dashed, enabled, dimmed, opacity, action, label, value, actions, heading, checked, padding } = modifiers.clone();
         let edge = border.and_then(|color| Edge::drawn(color, border_width, dashed));
-        Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled, dimmed, opacity, action, label, value, heading, checked, padding }
+        Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled, dimmed, opacity, action, label, value, actions, heading, checked, padding }
     }
 
     /// The same without its padding: what goes around a scroll's content, or into a field's.
@@ -741,9 +742,13 @@ impl Reads {
 
     /// Every field by name, so a new one doesn't compile until it's thought about.
     fn style(&mut self, style: &Style) {
-        let Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled: _, dimmed: _, opacity, action, label, value, heading: _, checked, padding } = style;
+        let Style { id, margin, frame, width, height, min_width, min_height, shadow, radius, background, progress, edge, enabled: _, dimmed: _, opacity, action, label, value, actions, heading: _, checked, padding } = style;
         id.iter().chain(label).chain(value).for_each(|words| self.words(words));
         checked.iter().for_each(|test| self.test(test));
+        for (name, action) in actions {
+            self.words(name);
+            self.action(action);
+        }
         self.edges(margin);
         self.edges(padding);
         [frame, width, height, min_width, min_height, shadow, radius, opacity].into_iter().flatten().for_each(|n| self.chosen(n));

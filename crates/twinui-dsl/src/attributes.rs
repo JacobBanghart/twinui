@@ -218,6 +218,7 @@ pub const ATTRIBUTES: &[Attribute] = &[
     attr("action", Action, TAPPABLE, "Tapping calls it; it's read as one element, as a button."),
     attr("label", Label, LABELED, "What screen readers and UI tests read for the whole of it, instead of its children's words."),
     attr("value", Label, LABELED, "What it's at, read after its words: a checked row's \"Done\", a tally's \"3 of 5\"."),
+    attr("actions", Own("`[(words, action), …]`"), LABELED, "Actions TalkBack and VoiceOver offer on it by name, besides a tap: `actions: [(\"Move up\", up(index)), (\"Move down\", down(index))]` on a row only dragged otherwise."),
     attr("heading", Flag, LABELED, "Read as a heading: TalkBack and VoiceOver can jump from heading to heading."),
     attr("checked", Test, LABELED, "A checkbox: its `action:` toggles it, and TalkBack and VoiceOver read whether it's checked (iOS: selected). It needs an `action:`; `value:` words the state (\"Done\", \"Not done\") instead of the platform's."),
     attr("dimmed", Condition, TAPPABLE, "Dimmed to half while true, but still tappable."),

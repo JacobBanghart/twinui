@@ -297,6 +297,8 @@ const IMPORTS: &[&str] = &[
     "androidx.compose.ui.semantics.Role",
     "androidx.compose.ui.semantics.clearAndSetSemantics",
     "androidx.compose.ui.semantics.contentDescription",
+    "androidx.compose.ui.semantics.CustomAccessibilityAction",
+    "androidx.compose.ui.semantics.customActions",
     "androidx.compose.ui.semantics.heading",
     "androidx.compose.ui.semantics.semantics",
     "androidx.compose.ui.semantics.stateDescription",
@@ -802,6 +804,10 @@ fn around(style: &Style) -> String {
     }
     if let Some(value) = &style.value {
         read.push(format!("stateDescription = {}", words(value)));
+    }
+    if !style.actions.is_empty() {
+        let named: Vec<String> = style.actions.iter().map(|(name, on)| format!("CustomAccessibilityAction({}) {{ {}; true }}", words(name), action(on))).collect();
+        read.push(format!("customActions = listOf({})", named.join(", ")));
     }
     if style.heading {
         read.push("heading()".to_string());
