@@ -15,6 +15,15 @@ twinui-notifications 4); the runtime crate `twinui` passes.
 
 ### Breaking
 
+- **twinui-microphone:** `MicOptions` has three new fields (`source`, `echo_cancel`,
+  `noise_suppress`; `..MicOptions::default()` keeps the old behaviour), `MicEvent` a new
+  `Effects` variant, and `MicrophonePlatform` takes the whole `MicOptions` in `start` plus four
+  new methods (`start_foreground`, `stop_foreground`, `notices_allowed`, `request_notices`): a
+  test fake implements them.
+- **twinui-whisper:** `TranscribeOptions` has two new fields (`audio_ctx`, `max_tokens`).
+- **twinui-contacts:** `ContactsPlatform` has three new methods (`permission`, `request_permission`,
+  `find`): an app's test fake implements them. The crate now needs `[contacts] contacts-reason`
+  in twinui.toml (iOS's prompt for reading the address book, `NSContactsUsageDescription`).
 - **UniFFI 0.33.0** (was 0.32.2): an app's own `uniffi` dependency moves with twinui's (`uniffi =
   "=0.33.0"`; `twinui doctor` fails on two). The generated Kotlin packages (`uniffi.<crate>`) and
   Swift modules keep their names: 0.33 names a module after the library rather than the package,
@@ -105,6 +114,44 @@ twinui-notifications 4); the runtime crate `twinui` passes.
   - A component argument an expression can't read, or a parameter left out where nothing can go.
 
 ### Added
+
+- **twinui-microphone** (Android): an open microphone. `start_foreground` runs a foreground
+  service of type `microphone` with an ongoing notification and a Stop action
+  (`ForegroundEvent`), so recordings keep hearing in the background on Android 14+;
+  `MicOptions::open_mic()` records from `VOICE_COMMUNICATION` with `AcousticEchoCanceler` and
+  `NoiseSuppressor`; `request_notices` for POST_NOTIFICATIONS. examples/voice "Listen in the
+  background" and flows/background-mic.
+- **twinui-speech:** `quiet_for()`, how long the app has been silent (`None` while it speaks or a
+  tone plays), so a listening app drops its own voice.
+- **twinui-whisper:** `TranscribeOptions::sized` (an encoder window and token cap sized to a short
+  clip: 4 to 5x faster on 1 to 5 s clips), `collapse_repeats`, `examples/transcribe` (timings).
+- **twinui-apps** (Android): whether an app is installed, its label, the launcher's apps, and
+  `launch`/`view` in a new task; docs/reference/twinui-apps.md.
+- **twinui-accessibility:** `[accessibility] dynamic = true` (optional): `set_readable` chooses the
+  readable apps at run time, past twinui.toml's `packages` (then only the set before the first
+  call), and the service's XML has no package filter. Default unchanged: `set_readable` only
+  narrows. `AccessibilityPlatform::dynamic()` is new (a test fake implements it). CLI: capability
+  metadata `android-resources-if` (an optional twinui.toml switch → raw resource values).
+- **twinui-accessibility:** `A11yNode::source`, the platform node's id (window id and source node
+  id), the same across reads, so a node is found again in a newer tree.
+- **Three Android-only capabilities** for apps that drive the phone (each with a reference page in
+  docs/reference/ and examples/driver, which drives VMA's Fixture Chat on the emulator):
+  `twinui-accessibility` (an accessibility service: windows, node trees, actions, gestures, Back,
+  the accessibility button, screen and lock state), `twinui-assistant` (the digital assistant's
+  session as a bottom status card, and a fallback card activity) and
+  `twinui-notification-listener` (other apps' notifications, Reply, content intents).
+- **`android-resources`** in a capability's `[package.metadata.twinui]`: `string/<name>` or
+  `bool/<name>` resources from the app's twinui.toml, for XML a manifest placeholder can't reach
+  (an accessibility service's `res/xml`). Required, like `android-placeholders`.
+- **Voice capabilities** (Android adapters; iOS answers Unavailable until it has its own):
+  `twinui-microphone` (PCM frames streamed into Rust, headset preferred, silenced flag),
+  `twinui-whisper` (whisper.cpp speech to text from a ggml model, any platform), `twinui-speech`
+  (text to speech, done/stopped, tones), `twinui-installer` (PackageInstaller, silent updates),
+  `twinui-sms` (send without the messages app, sent/delivered); `twinui_contacts::find` by name with
+  `permission`/`request_permission`. Reference pages in docs/reference/twinui-*.md; the example is
+  examples/voice (JNI bindings), with Maestro flows for each.
+- **`android-cxx-shared`** in a capability's metadata: the APK ships the NDK's `libc++_shared.so`,
+  and CMake builds find the NDK (`ANDROID_NDK_ROOT`).
 
 - **JNI bindings on Android, opt-in:** `[android] bindings = "jni"` in twinui.toml (or
   `TWINUI_ANDROID_BINDINGS=jni` for one command) generates UniFFI's experimental

@@ -19,3 +19,6 @@ android-install = "dev.twinui.contacts.TwinContacts.install"
 android-dependencies = ["androidx.activity:activity-ktx:1.13.0"]
 ios-install = "TwinContacts.install"
 ios-frameworks = ["ContactsUI"]
+# find reads the address book through CNContactStore, which iOS allows only with a usage string
+# (the picker needs none). Required: twinui.toml [contacts] contacts-reason.
+ios-info = { NSContactsUsageDescription = "contacts-reason" }

@@ -1,0 +1,35 @@
+# twinui-microphone and twinui-whisper on the emulator. The microphone: allowed through the
+# system's prompt, then two seconds recorded (an emulator started with -no-audio records silence,
+# so this proves the recorder, frames reaching Rust and the end, not what was heard). Speech to
+# text: fixtures/phrase.wav (put into the app's files by flows/put, with the model) through
+# whisper.cpp, compared with what it says.
+appId: dev.twinui.voice
+---
+- launchApp
+- tapOn:
+    id: voice-allow-mic
+- runFlow:
+    when:
+      visible: While using the app
+    commands:
+      - tapOn: While using the app
+- extendedWaitUntil:
+    visible:
+      id: voice-mic
+      text: 'Permission: Granted'
+    timeout: 10000
+- tapOn:
+    id: voice-record
+- extendedWaitUntil:
+    visible:
+      id: voice-mic
+      text: 'Recorded 3\d{4} samples from BuiltIn, silenced Some\(false\), finished true'
+    timeout: 20000
+- tapOn:
+    id: voice-transcribe
+- extendedWaitUntil:
+    visible:
+      id: voice-transcript
+      text: '(?i)read me the last (five|5) messages\.? \(.*'
+    timeout: 120000
+- takeScreenshot: microphone

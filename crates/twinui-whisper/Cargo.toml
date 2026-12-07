@@ -1,0 +1,16 @@
+[package]
+name = "twinui-whisper"
+description = "Speech to text on the phone from Rust: whisper.cpp through whisper-rs, from a ggml model file"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+log = "0.4"
+# whisper.cpp, built from source by whisper-rs-sys (CMake). log_backend: its logging into `log`.
+whisper-rs = { version = "=0.16.0", features = ["log_backend"] }
+
+[package.metadata.twinui]
+name = "whisper"
+# whisper.cpp is C++: the app's library needs the NDK's libc++_shared.so beside it.
+android-cxx-shared = true

@@ -1,0 +1,15 @@
+[package]
+name = "twinui-apps"
+description = "The other apps on the phone: which are installed, their names, and starting them (Android)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+uniffi.workspace = true
+
+[package.metadata.twinui]
+name = "apps"
+android-namespace = "dev.twinui.apps"
+android-install = "dev.twinui.apps.TwinApps.install"
+# No iOS adapter: iOS doesn't list or start other apps by id; every call answers Unavailable there.
