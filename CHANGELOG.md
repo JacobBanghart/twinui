@@ -8,6 +8,17 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
 
 ## [Unreleased]
 
+### Breaking
+
+- **twinui-posthog:** `PostHogPlatform` gains `flush` and `reset` (UniFFI's foreign traits can't
+  have default methods): a test fake implements them.
+
+### Added
+
+- **twinui-posthog:** `flush()` sends the queued events now (an event that must arrive though a
+  crash may follow), and `reset()` forgets the identity, the anonymous id and stored properties
+  (an account deleted).
+
 ### Changed
 
 - **twinui-links:** `dial` keeps `,` (a pause) and `;` (wait), RFC 3966's dialer extensions, so

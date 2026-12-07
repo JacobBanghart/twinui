@@ -56,6 +56,12 @@ impl PostHogPlatform for Phone {
     fn identify(&self, id: String) {
         self.analytics.lock().unwrap().push(id);
     }
+    fn flush(&self) {
+        self.analytics.lock().unwrap().push("flush".into());
+    }
+    fn reset(&self) {
+        self.analytics.lock().unwrap().push("reset".into());
+    }
 }
 
 /// The installed platforms and the UI thread's queue are the process's: one test at a time.
