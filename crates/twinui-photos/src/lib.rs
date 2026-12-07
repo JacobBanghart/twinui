@@ -12,7 +12,11 @@
 //! twinui_photos::pick(Source::Library, |photo| {
 //!     if let Photo::Picked { path } = photo { … }
 //! });
+//! // At most 1024 px a side, whatever the camera takes:
+//! twinui_photos::pick_with(Source::Camera, PickOptions { max_side: Some(1024) }, |photo| { … });
 //! ```
+//!
+//! The cropped photo is scaled and written off the UI thread on both platforms.
 
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
@@ -35,11 +39,20 @@ pub enum Photo {
     Failed,
 }
 
+/// How the picked photo is written.
+#[derive(uniffi::Record, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PickOptions {
+    /// The longest side of the JPEG, in pixels: a larger crop is scaled down to fit, keeping its
+    /// shape (a square crop of a 50 MP photo is about 7,000 px a side). None keeps the crop's
+    /// own size.
+    pub max_side: Option<u32>,
+}
+
 /// The native side: twinui-photos' Kotlin and Swift implement it, and install it at startup.
 #[uniffi::export(with_foreign)]
 pub trait PhotosPlatform: Send + Sync {
     /// Shows the picker; the answer comes back through [`photos_picked`].
-    fn pick(&self, source: Source);
+    fn pick(&self, source: Source, options: PickOptions);
 }
 
 static PLATFORM: RwLock<Option<Arc<dyn PhotosPlatform>>> = RwLock::new(None);
@@ -53,8 +66,14 @@ pub fn install_photos_platform(platform: Arc<dyn PhotosPlatform>) {
 }
 
 /// Shows the library or the camera, then the cropper; `answer` gets how it ended. While a picker
-/// is showing (from either source), shows nothing and answers [`Photo::Cancelled`].
+/// is showing (from either source), shows nothing and answers [`Photo::Cancelled`]. The photo is
+/// the crop's own size: [`pick_with`] caps it.
 pub fn pick(source: Source, answer: impl FnOnce(Photo) + Send + 'static) {
+    pick_with(source, PickOptions::default(), answer);
+}
+
+/// [`pick`], with the photo written as `options` say.
+pub fn pick_with(source: Source, options: PickOptions, answer: impl FnOnce(Photo) + Send + 'static) {
     {
         let mut waiting = ANSWER.lock().unwrap_or_else(PoisonError::into_inner);
         if waiting.is_some() {
@@ -65,7 +84,7 @@ pub fn pick(source: Source, answer: impl FnOnce(Photo) + Send + 'static) {
     }
     let platform = PLATFORM.read().unwrap_or_else(PoisonError::into_inner).clone();
     match platform {
-        Some(platform) => platform.pick(source),
+        Some(platform) => platform.pick(source, options),
         None => {
             log::warn!("twinui-photos: no platform installed");
             photos_picked(Photo::Failed);
@@ -88,7 +107,7 @@ mod tests {
 
     struct Fake;
     impl PhotosPlatform for Fake {
-        fn pick(&self, source: Source) {
+        fn pick(&self, source: Source, _: PickOptions) {
             let path = if source == Source::Camera { "/tmp/camera.jpg" } else { "/tmp/library.jpg" };
             photos_picked(Photo::Picked { path: path.into() });
         }
@@ -113,11 +132,26 @@ mod tests {
 
     /// Shows the picker and leaves it up, as a person choosing does: the test answers.
     #[derive(Default)]
-    struct Showing(Mutex<Vec<Source>>);
+    struct Showing(Mutex<Vec<Source>>, Mutex<Vec<PickOptions>>);
     impl PhotosPlatform for Showing {
-        fn pick(&self, source: Source) {
+        fn pick(&self, source: Source, options: PickOptions) {
             self.0.lock().unwrap().push(source);
+            self.1.lock().unwrap().push(options);
         }
+    }
+
+    /// The cap goes to the platform with the pick; a plain pick has none.
+    #[test]
+    fn the_size_cap_reaches_the_platform() {
+        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+        let showing = Arc::new(Showing::default());
+        install_photos_platform(showing.clone());
+        pick_with(Source::Camera, PickOptions { max_side: Some(1024) }, |_| {});
+        photos_picked(Photo::Cancelled);
+        pick(Source::Library, |_| {});
+        photos_picked(Photo::Cancelled);
+        twinui::task::settle();
+        assert_eq!(*showing.1.lock().unwrap(), [PickOptions { max_side: Some(1024) }, PickOptions { max_side: None }]);
     }
 
     /// The camera tapped while the library is up: no second picker, Cancelled for the camera,

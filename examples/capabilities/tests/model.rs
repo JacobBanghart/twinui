@@ -14,6 +14,7 @@ use twinui_posthog::{Config, PostHogPlatform};
 struct Phone {
     contact_pickers: Mutex<u32>,
     photo_pickers: Mutex<Vec<Source>>,
+    photo_options: Mutex<Vec<twinui_photos::PickOptions>>,
     haptics: Mutex<Vec<Haptic>>,
     analytics: Mutex<Vec<String>>,
 }
@@ -32,8 +33,9 @@ impl ContactsPlatform for Phone {
 }
 
 impl PhotosPlatform for Phone {
-    fn pick(&self, source: Source) {
+    fn pick(&self, source: Source, options: twinui_photos::PickOptions) {
         self.photo_pickers.lock().unwrap().push(source);
+        self.photo_options.lock().unwrap().push(options);
     }
 }
 
@@ -115,7 +117,9 @@ fn a_picked_photo_shows() {
     let phone = phone();
     let model = CapabilitiesModel::shared();
     let file = std::env::temp_dir().join("capabilities-model-photo.jpg");
-    std::fs::write(&file, vec![0u8; 3 * 1024]).unwrap();
+    // The seeded photo the flows pick, 640 x 480: the platform scales; the fake doesn't.
+    std::fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/flows/media/photo.jpg"), &file).unwrap();
+    let kb = std::fs::metadata(&file).unwrap().len() / 1024;
 
     model.take_photo();
     twinui_photos::photos_picked(Photo::Cancelled);
@@ -127,7 +131,9 @@ fn a_picked_photo_shows() {
     twinui_photos::photos_picked(Photo::Picked { path: file.to_string_lossy().into_owned() });
     twinui::task::settle();
     assert_eq!(*phone.photo_pickers.lock().unwrap(), [Source::Camera, Source::Library]);
-    assert_eq!(model.photo_status(), "Picked a square photo, 3 KB");
+    assert_eq!(model.photo_status(), format!("Picked a square photo, 640 x 480 px, {kb} KB"));
+    let capped = twinui_photos::PickOptions { max_side: Some(capabilities::PHOTO_MAX_SIDE) };
+    assert_eq!(*phone.photo_options.lock().unwrap(), [capped, capped], "both sources capped");
     assert!(model.has_photo());
     assert_eq!(model.photo(), file.to_string_lossy());
     std::fs::remove_file(file).unwrap();

@@ -2,7 +2,8 @@
 # cropper, iOS's UIImagePickerController with its square editing. First the picker is backed out
 # of (Android's back; iOS's sheet swiped away, which UIImagePickerController doesn't report
 # itself): that answers Cancelled, and the next pick still shows a picker, as it wouldn't if the
-# first had ended without an answer (twinui shows one picker at a time).
+# first had ended without an answer (twinui shows one picker at a time). The photo is capped at
+# 256 px a side (PickOptions max_side): the seeded photo's square crop is 480.
 appId: dev.twinui.capabilities
 ---
 - launchApp:
@@ -57,7 +58,7 @@ appId: dev.twinui.capabilities
       - tapOn: Choose
 - assertVisible:
     id: caps-photo-status
-    text: 'Picked a square photo, \d+ KB'
+    text: 'Picked a square photo, 256 x 256 px, \d+ KB'
 - assertVisible:
     id: caps-photo
 - takeScreenshot: ${OUT}-photos

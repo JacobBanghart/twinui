@@ -12,6 +12,8 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
 
 - **twinui-posthog:** `PostHogPlatform` gains `flush` and `reset` (UniFFI's foreign traits can't
   have default methods): a test fake implements them.
+- **twinui-photos:** `PhotosPlatform::pick` takes a `PickOptions` too: a test fake adds the
+  parameter.
 - **twinui-notifications:** `NotificationsPlatform` gains `open_settings`, `cancel_legacy`,
   `delete_channel` and `watch_extras`: a test fake implements them.
 
@@ -28,11 +30,17 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
   an Android channel, and `on_legacy_opened(&["extra"], |tap| …)` hears a tap on one of them: on
   Android an intent the app is opened with that carries a named extra, on iOS any tapped
   notification twinui didn't post (`LegacyTap { identifier, extras }`).
+- **twinui-photos:** `pick_with(source, PickOptions { max_side: Some(1024) }, …)` caps the
+  photo's longest side (Android's cropper `RESIZE_INSIDE`, iOS scales before encoding), so a
+  50 MP camera's photo isn't a 7,000 px JPEG.
 - **twinui-notifications:** `[notifications] small-icon` in twinui.toml: the app's status-bar
   icon on Android (a vector drawable, PNG or WebP) in place of twinui's bell. Capabilities take
   such a file through `android-drawables` in `[package.metadata.twinui]`.
 
 ### Changed
+
+- **twinui-photos:** the picked photo is copied (Android) and scaled and encoded (iOS) off the UI
+  thread.
 
 - **twinui-links:** `dial` keeps `,` (a pause) and `;` (wait), RFC 3966's dialer extensions, so
   an extension after the number (`"+15550100100,,123"`) reaches the dialer. They used to be
@@ -105,6 +113,8 @@ twinui-notifications 4); the runtime crate `twinui` passes.
   (texts to several people): a test fake of `LinksPlatform` changes. 30db9f1, 4be2b8e
 - **twinui-notifications:** `request_permission` takes a callback with the answer, and
   `NotificationsPlatform` gains `exact_alarms`: fakes change. 684000b, f427d90
+- **twinui-photos:** `PhotosPlatform::pick` takes a `PickOptions` too: a test fake adds the
+  parameter.
 - **twinui-notifications:** `NotificationsPlatform` gains `open_exact_alarm_settings`: fakes
   change.
 - **Backup is off:** a generated Android app has `android:allowBackup="false"` and data-extraction
