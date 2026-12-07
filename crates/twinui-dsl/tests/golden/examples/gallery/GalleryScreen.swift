@@ -829,28 +829,7 @@ struct GalleryScreen: View {
                         .clipShape(Circle())
                         .accessibilityHidden(true)
                 }
-                HStack(spacing: 8) {
-                    Image(systemName: "lightbulb.fill")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 20, height: 20)
-                        .accessibilityHidden(true)
-                    Image(systemName: "tshirt.fill")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 20, height: 20)
-                        .accessibilityHidden(true)
-                    Image(systemName: "doc.text.fill")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 20, height: 20)
-                        .accessibilityHidden(true)
-                    Image(systemName: "bell.fill")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 20, height: 20)
-                        .accessibilityHidden(true)
-                }
+                GalleryPart1(store: store)
                 HStack(spacing: 8) {
                     TwinRemoteImage(url: store.avatar, size: 56, shape: Circle(), label: "Avatar", placeholder: .symbol("person.circle", nil), failure: .symbol("exclamationmark.triangle.fill", nil))
                         .accessibilityIdentifier("gallery-url-image")
@@ -1418,7 +1397,7 @@ struct GalleryScreen: View {
                 if store.hasTiles {
                     TwinReorderable(items: store.tiles, onMove: { from, to in store.model.moved(from: UInt32(from), to: UInt32(to)) }) { index, tile in
                         VStack(alignment: .leading, spacing: 0) {
-                            GalleryPart4(store: store, tile: tile, index: index)
+                            GalleryPart5(store: store, tile: tile, index: index)
                             HStack(spacing: 8) {
                                 Image(systemName: (tile.done ? "checkmark.circle.fill" : "info.circle"))
                                     .resizable()
@@ -1730,6 +1709,56 @@ struct GalleryScreen: View {
     }
 }
 
+/// GalleryScreen's piece.
+private struct GalleryPart1: View {
+    var store: GalleryStore
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "lightbulb.fill")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+            Image(systemName: "tshirt.fill")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+            Image(systemName: "doc.text.fill")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+            Image(systemName: "bell.fill")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+            Image(systemName: "mappin.and.ellipse")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+            Image(systemName: "timer")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+            Image(systemName: "iphone")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+            Image(systemName: "plus.circle")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 20)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
 /// The `Panel` component, as GalleryScreen uses it.
 private struct GalleryPanel<AsideContent: View, Content: View>: View {
     var store: GalleryStore
@@ -1899,7 +1928,7 @@ private struct GalleryPanel3<Content: View>: View {
 }
 
 /// GalleryScreen's piece.
-private struct GalleryPart4: View {
+private struct GalleryPart5: View {
     var store: GalleryStore
     var tile: GalleryTilesRow
     var index: Int

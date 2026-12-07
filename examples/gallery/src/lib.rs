@@ -304,6 +304,10 @@ twinui::screen! {
                 Icon("tshirt.fill", decorative: true)
                 Icon("doc.text.fill", decorative: true)
                 Icon("bell.fill", decorative: true)
+                Icon("mappin.and.ellipse", decorative: true)
+                Icon("timer", decorative: true)
+                Icon("iphone", decorative: true)
+                Icon("plus.circle", decorative: true)
             }
             Row {
                 Image(url: avatar, placeholder: "person.circle", failure: "exclamationmark.triangle.fill", label: "Avatar", size: 56, shape: circle, id: "gallery-url-image")
