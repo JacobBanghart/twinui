@@ -43,6 +43,10 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
   `[contacts] contacts-reason`. An app that only picks numbers sets `default-features = false`
   and asks for nothing. Capabilities can put permissions and Info.plist keys behind a feature
   (`android-features.<f>.permissions`, `ios-features.<f>.info`).
+- **Runtime:** `twinui::platform::app_version()` and `app_build()`: the installed package's
+  version and build as the OS reads them (Android's `versionName`/`versionCode`, iOS's
+  `CFBundleShortVersionString`/`CFBundleVersion`), so an About screen shows what was built,
+  whatever stamped twinui.toml's `[app] version` and `build` before the build.
 - **twinui-notifications:** `[notifications] small-icon` in twinui.toml: the app's status-bar
   icon on Android (a vector drawable, PNG or WebP) in place of twinui's bell. Capabilities take
   such a file through `android-drawables` in `[package.metadata.twinui]`.

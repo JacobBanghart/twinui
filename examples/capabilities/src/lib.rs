@@ -95,6 +95,11 @@ twinui::screen! {
             });
         }
 
+        /// What the OS says is installed: twinui.toml's version and build, as built.
+        fn version_line(&self) -> String {
+            format!("Version {} ({})", twinui::platform::app_version(), twinui::platform::app_build())
+        }
+
         fn has_photo(&self) -> bool {
             !self.photo.is_empty()
         }
@@ -131,6 +136,7 @@ twinui::screen! {
             Text(haptic, id: "caps-haptic")
             Button("Send an event", action: track, id: "caps-track")
             Text(analytics, id: "caps-analytics")
+            Text(version_line, style: caption, id: "caps-version")
             Spacer()
         }
     }
