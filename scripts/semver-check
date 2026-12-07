@@ -5,7 +5,7 @@
 # with the version in Cargo.toml, so it fails when the change is breaking and the version isn't.
 #
 #   scripts/semver-check              against the last release tag (v*); none yet: skipped
-#   scripts/semver-check <git ref>    against that commit (e.g. 434bd08, the untagged 0.1.0)
+#   scripts/semver-check <git ref>    against that commit (e.g. b9b24ba, the untagged 0.1.0)
 #
 # SEMVER_BASE=<git ref> stands for the argument (scripts/release sets it, through scripts/verify).
 #
