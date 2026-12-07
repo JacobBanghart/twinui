@@ -4,7 +4,7 @@
 # Rust with the Android (device, emulator) and iOS (device, simulator) targets.
 rust = { version = "1.99.0", components = "rust-analyzer,rust-src", targets = "aarch64-linux-android,x86_64-linux-android,aarch64-apple-ios,aarch64-apple-ios-sim" }
 # Gradle's JDK.
-java = "temurin-17.0.20+101"
+java = "temurin-17.0.21.1+2"
 android-sdk = "23.0"
 "cargo:cargo-ndk" = "4.1.2"
 # The UI tests in flows/.
