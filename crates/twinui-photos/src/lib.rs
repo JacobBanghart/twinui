@@ -17,6 +17,24 @@
 //! ```
 //!
 //! The cropped photo is scaled and written off the UI thread on both platforms.
+//!
+//! On Android the picker, the camera and the cropper are other activities (the camera another
+//! app), and the OS may end the app's process while one is up. The answer then comes to a new
+//! process, where the closure that asked is gone: [`on_pick_after_restart`] takes it. Set it in
+//! the app's `start`; with a screen's `#[saved]` fields (twinui::saved), the screen knows what the
+//! photo was for. (On iOS the picker is in the app's process, and the answer always reaches its
+//! closure.)
+//!
+//! ```ignore
+//! #[uniffi::export]
+//! pub fn start() {
+//!     twinui_photos::on_pick_after_restart(|photo| {
+//!         if let Photo::Picked { path } = photo {
+//!             ProfileModel::shared().update(|profile| profile.photo = keep(path));
+//!         }
+//!     });
+//! }
+//! ```
 
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
@@ -58,6 +76,31 @@ pub trait PhotosPlatform: Send + Sync {
 static PLATFORM: RwLock<Option<Arc<dyn PhotosPlatform>>> = RwLock::new(None);
 /// The answer of the picker that's showing.
 static ANSWER: Mutex<Option<Box<dyn FnOnce(Photo) + Send>>> = Mutex::new(None);
+/// An answer with no pick in this process to take it: the OS ended the one that asked.
+static AFTER_RESTART: Mutex<AfterRestart> = Mutex::new(AfterRestart { handler: None, waiting: None });
+
+type Handler = Arc<dyn Fn(Photo) + Send + Sync>;
+
+struct AfterRestart {
+    handler: Option<Handler>,
+    /// The answer that came before the handler was set.
+    waiting: Option<Photo>,
+}
+
+/// A pick's answer that comes to a new process (Android: the OS ended the app while the picker,
+/// camera or cropper was up), on the UI thread and outside any action. One that came before this
+/// is set waits for it. Set it once, in the app's start; a second replaces the first.
+pub fn on_pick_after_restart(handler: impl Fn(Photo) + Send + Sync + 'static) {
+    let handler: Handler = Arc::new(handler);
+    let waiting = {
+        let mut after = AFTER_RESTART.lock().unwrap_or_else(PoisonError::into_inner);
+        after.handler = Some(handler.clone());
+        after.waiting.take()
+    };
+    if let Some(photo) = waiting {
+        twinui::task::on_main(move || handler(photo));
+    }
+}
 
 /// Called by the native adapter at startup, and by tests with a fake.
 #[uniffi::export]
@@ -92,12 +135,25 @@ pub fn pick_with(source: Source, options: PickOptions, answer: impl FnOnce(Photo
     }
 }
 
-/// The native adapter, when the picker (and cropper) are done.
+/// The native adapter, when the picker (and cropper) are done. With no pick waiting (a new
+/// process), [`on_pick_after_restart`]'s handler takes the answer.
 #[uniffi::export]
 pub fn photos_picked(photo: Photo) {
     let answer = ANSWER.lock().unwrap_or_else(PoisonError::into_inner).take();
     if let Some(answer) = answer {
-        twinui::task::on_main(move || answer(photo));
+        return twinui::task::on_main(move || answer(photo));
+    }
+    let handler = {
+        let mut after = AFTER_RESTART.lock().unwrap_or_else(PoisonError::into_inner);
+        if after.handler.is_none() {
+            log::info!("twinui-photos: a pick answered in a new process; it waits for on_pick_after_restart");
+            after.waiting = Some(photo);
+            return;
+        }
+        after.handler.clone()
+    };
+    if let Some(handler) = handler {
+        twinui::task::on_main(move || handler(photo));
     }
 }
 
@@ -182,6 +238,38 @@ mod tests {
         photos_picked(Photo::Failed);
         twinui::task::settle();
         assert_eq!(got.lock().unwrap().last(), Some(&("camera again", Photo::Failed)));
+    }
+
+    /// The OS ended the process that asked: the answer reaches the handler, set before it came
+    /// or after, and a pick in this process still gets its own.
+    #[test]
+    fn an_answer_in_a_new_process_reaches_the_handler() {
+        let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+        let got = Arc::new(Mutex::new(Vec::new()));
+        let photo = Photo::Picked { path: "/tmp/cropped.jpg".into() };
+
+        // Before the app's start set the handler: it waits.
+        photos_picked(photo.clone());
+        let seen = got.clone();
+        on_pick_after_restart(move |p| seen.lock().unwrap().push(("restart", p)));
+        assert!(got.lock().unwrap().is_empty(), "on the UI thread, after");
+        twinui::task::settle();
+        assert_eq!(*got.lock().unwrap(), [("restart", photo.clone())]);
+
+        // After: at once (on the UI thread).
+        photos_picked(Photo::Cancelled);
+        twinui::task::settle();
+        assert_eq!(got.lock().unwrap().last(), Some(&("restart", Photo::Cancelled)));
+
+        // A pick of this process's own gets its answer, not the handler.
+        install_photos_platform(Arc::new(Showing::default()));
+        let own = got.clone();
+        pick(Source::Library, move |p| own.lock().unwrap().push(("own", p)));
+        photos_picked(photo.clone());
+        twinui::task::settle();
+        assert_eq!(got.lock().unwrap().last(), Some(&("own", photo)));
+        assert_eq!(got.lock().unwrap().len(), 3);
+        AFTER_RESTART.lock().unwrap().handler = None;
     }
 
     #[test]

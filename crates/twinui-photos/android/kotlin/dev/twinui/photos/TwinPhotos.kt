@@ -2,6 +2,7 @@ package dev.twinui.photos
 
 import android.app.Application
 import android.content.Context
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Handler
@@ -30,10 +31,20 @@ object TwinPhotos {
     private lateinit var crop: TwinResult<CropImageContractOptions, CropImageView.CropResult>
     private lateinit var library: TwinResult<PickVisualMediaRequest, Uri?>
 
-    /** The pick that's showing's options, for the cropper the library's answer starts. */
-    @Volatile private var pending = PickOptions(null)
+    private lateinit var kept: SharedPreferences
+
+    /**
+     * The pick that's showing's options, for the cropper the library's answer starts: on disk, as
+     * that answer may come to a new process (the OS ended the app while the picker was up).
+     */
+    private var pending: PickOptions
+        get() = kept.getLong(MAX_SIDE, -1).let { PickOptions(if (it < 0) null else it.toUInt()) }
+        set(options) = kept.edit().putLong(MAX_SIDE, options.maxSide?.toLong() ?: -1).apply()
+
+    private const val MAX_SIDE = "max-side"
 
     fun install(application: Application) {
+        kept = application.getSharedPreferences("twinui-photos", Context.MODE_PRIVATE)
         crop = TwinResult(application, "twinui-photos-crop", CropImageContract()) { activity, result ->
             val cropped = result.uriContent
             when {
