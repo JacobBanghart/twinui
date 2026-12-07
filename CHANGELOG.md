@@ -8,6 +8,8 @@ an app sees). docs/upgrading.md is how to take a release; docs/releasing.md how 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
 Everything since main (b9b24ba, the untagged 0.1.0): the port of a production app from Kotlin
 Multiplatform (in its own repository now), the spikes and their decisions (docs/decisions.md). The next release is breaking (0.2.0): `scripts/semver-check
 b9b24ba` fails 10 major checks in the capabilities' Rust API alone (twinui-links 6,
